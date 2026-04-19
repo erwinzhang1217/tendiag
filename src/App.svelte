@@ -1,10 +1,13 @@
 <script lang="ts">
   import { ctmrg3x3 } from './fixtures/ctmrg-3x3'
   import { layout } from './layout/engine'
+  import { createDocumentState } from './document/state.svelte'
+  import { createSelection } from './selection.svelte'
   import Canvas from './render/Canvas.svelte'
 
-  const doc = ctmrg3x3
-  let geometry = $derived(layout(doc))
+  const state = createDocumentState(structuredClone(ctmrg3x3))
+  const selection = createSelection()
+  let geometry = $derived(layout(state.doc))
 </script>
 
 <main>
@@ -13,7 +16,7 @@
     <p class="subtitle">CTMRG 3×3 fixture</p>
   </header>
   <div class="canvas-wrap">
-    <Canvas {doc} {geometry} />
+    <Canvas doc={state.doc} {geometry} {state} {selection} />
   </div>
 </main>
 
