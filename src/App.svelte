@@ -48,8 +48,8 @@
     flex: 1;
     min-width: 0;
     background:
-      repeating-linear-gradient(to right,  #f8f8f8 0 1px, transparent 1px 40px),
-      repeating-linear-gradient(to bottom, #f8f8f8 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(to right,  #f8f8f8 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(to bottom, #f8f8f8 0 1px, transparent 1px 8px),
       white;
   }
 </style>

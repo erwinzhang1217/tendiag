@@ -43,7 +43,8 @@ describe('standardize integration', () => {
     const id = s.addNode({ type: 'site', freePos: { x: 85, y: 125 } })
     s.standardize()
     const n = s.doc.nodes.find(x => x.id === id)!
-    expect(n.gridPos).toEqual({ row: 3, col: 2 })
+    // emptyDocument() gridSize is 8, so (85, 125) → col=11, row=16.
+    expect(n.gridPos).toEqual({ row: 16, col: 11 })
     expect(n.freePos).toBeUndefined()
     s.undo()
     const n2 = s.doc.nodes.find(x => x.id === id)!

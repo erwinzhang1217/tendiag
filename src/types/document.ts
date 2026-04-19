@@ -140,7 +140,7 @@ export interface Document {
 export function emptyDocument(): Document {
   return {
     version: '1.0',
-    canvas: { width: 600, height: 600, gridSize: 40 },
+    canvas: { width: 600, height: 600, gridSize: 8 },
     nodes: [],
     bonds: [],
     groups: [],
