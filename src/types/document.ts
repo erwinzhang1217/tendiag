@@ -18,6 +18,14 @@ export type LabelPos =
 
 export type BondStyle = 'thin' | 'thick' | 'dashed' | 'green'
 
+export type Shape =
+  | 'circle'
+  | 'rect'
+  | 'triangle-up'
+  | 'triangle-down'
+  | 'triangle-left'
+  | 'triangle-right'
+
 export interface GridPos {
   row: number
   col: number
@@ -26,6 +34,11 @@ export interface GridPos {
 export interface FreePos {
   x: number
   y: number
+}
+
+export interface Size {
+  width: number
+  height: number
 }
 
 export interface Node {
@@ -37,6 +50,38 @@ export interface Node {
   groupId?: string
   gridPos?: GridPos
   freePos?: FreePos
+  shape?: Shape
+  size?: Size
+}
+
+/** Default shape for a tensor type when `node.shape` is unset. */
+export function defaultShape(type: NodeType): Shape {
+  switch (type) {
+    case 'corner':          return 'rect'
+    case 'edge-h':          return 'rect'
+    case 'edge-v':          return 'rect'
+    case 'site':            return 'circle'
+    case 'projector-up':    return 'triangle-up'
+    case 'projector-down':  return 'triangle-down'
+    case 'projector-left':  return 'triangle-left'
+    case 'projector-right': return 'triangle-right'
+    case 'matrix-block':    return 'rect'
+  }
+}
+
+/** Default size for a tensor type when `node.size` is unset. */
+export function defaultSize(type: NodeType): Size {
+  switch (type) {
+    case 'corner':          return { width: 20, height: 20 }
+    case 'edge-h':          return { width: 28, height: 16 }
+    case 'edge-v':          return { width: 16, height: 28 }
+    case 'site':            return { width: 20, height: 20 }
+    case 'projector-up':
+    case 'projector-down':  return { width: 24, height: 20 }
+    case 'projector-left':
+    case 'projector-right': return { width: 20, height: 24 }
+    case 'matrix-block':    return { width: 36, height: 24 }
+  }
 }
 
 export interface Bond {
