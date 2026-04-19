@@ -46,7 +46,6 @@
   )
 
   let svgEl: SVGSVGElement = undefined!
-  const GRID_SIZE = () => doc.canvas.gridSize
 
   /** Convert a pointer client coord to canvas coords (inverse of viewBox scaling). */
   function clientToCanvas(clientX: number, clientY: number): { x: number; y: number } {
@@ -57,11 +56,6 @@
     if (!ctm) return { x: 0, y: 0 }
     const local = pt.matrixTransform(ctm.inverse())
     return { x: local.x, y: local.y }
-  }
-
-  function nearestGridCell(x: number, y: number): { row: number; col: number } {
-    const g = GRID_SIZE()
-    return { row: Math.round(y / g), col: Math.round(x / g) }
   }
 
   function onDragOver(e: DragEvent) {
@@ -77,8 +71,8 @@
     if (!type) return
     e.preventDefault()
     const { x, y } = clientToCanvas(e.clientX, e.clientY)
-    const { row, col } = nearestGridCell(x, y)
-    const id = docState.addNode({ type, gridPos: { row, col } })
+    // Drop at the exact cursor position. Standardize will snap to grid later.
+    const id = docState.addNode({ type, freePos: { x, y } })
     selection.select({ kind: 'node', id })
   }
 
@@ -115,8 +109,11 @@
   function onNodePointerUp(e: PointerEvent) {
     if (!nodeDrag) return
     ;(e.target as Element).releasePointerCapture?.(e.pointerId)
-    const { row, col } = nearestGridCell(nodeDrag.live.x, nodeDrag.live.y)
-    docState.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
+    // Commit the exact pixel position; standardize is responsible for snapping.
+    docState.updateNode(nodeDrag.nodeId, {
+      freePos: { x: nodeDrag.live.x, y: nodeDrag.live.y },
+      gridPos: undefined,
+    })
     nodeDrag = null
   }
 
