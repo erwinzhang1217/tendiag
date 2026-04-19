@@ -120,7 +120,7 @@
     {@const bond = selected}
     <div class="field">
       <label>Src / Dst</label>
-      <span><code>{bond.src} → {bond.dst}</code></span>
+      <span><code>{bond.src} → {bond.dst ?? '(open)'}</code></span>
     </div>
     <div class="field">
       <label for="bondstyle">Style</label>
