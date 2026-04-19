@@ -14,24 +14,41 @@ export interface Store {
   addBond(bond: Omit<Bond, 'id'>): string
   updateBond(id: string, patch: Partial<Omit<Bond, 'id'>>): void
   removeBond(id: string): void
+  undo(): void
+  redo(): void
+  canUndo(): boolean
+  canRedo(): boolean
 }
 
 let idCounter = 0
 const nextId = (prefix: 'n' | 'b'): string => `${prefix}${++idCounter}`
 
+/** History snapshots share no references with the live doc; always clone on write. */
+const HISTORY_LIMIT = 100
+
 export function createStore(initial?: Document): Store {
-  let doc: Document = initial ?? emptyDocument()
+  const start: Document = initial ?? emptyDocument()
+  let history: Document[] = [start]
+  let index = 0
   const listeners = new Set<Listener>()
-  const notify = () => { for (const l of listeners) l(doc) }
+  const doc = (): Document => history[index]
+  const notify = () => { for (const l of listeners) l(doc()) }
+
   const commit = (mutator: (draft: Document) => void) => {
-    const next = structuredClone(doc)
+    const next = structuredClone(doc())
     mutator(next)
-    doc = next
+    // Truncate any redo tail, append, trim to limit.
+    history = history.slice(0, index + 1)
+    history.push(next)
+    if (history.length > HISTORY_LIMIT) {
+      history = history.slice(history.length - HISTORY_LIMIT)
+    }
+    index = history.length - 1
     notify()
   }
 
   return {
-    get: () => doc,
+    get: () => doc(),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
     commit,
     addNode(node) {
@@ -67,6 +84,18 @@ export function createStore(initial?: Document): Store {
     removeBond(id) {
       commit(d => { d.bonds = d.bonds.filter(b => b.id !== id) })
     },
+    undo() {
+      if (index === 0) return
+      index--
+      notify()
+    },
+    redo() {
+      if (index >= history.length - 1) return
+      index++
+      notify()
+    },
+    canUndo: () => index > 0,
+    canRedo: () => index < history.length - 1,
   }
 }
 

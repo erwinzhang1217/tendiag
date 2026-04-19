@@ -96,3 +96,65 @@ describe('bond mutations', () => {
     expect(s.get().bonds[0].id).toBe(id2)
   })
 })
+
+describe('undo / redo', () => {
+  it('canUndo is false on a fresh store, true after one mutation', () => {
+    const s = createStore()
+    expect(s.canUndo()).toBe(false)
+    s.addNode({ type: 'corner' })
+    expect(s.canUndo()).toBe(true)
+  })
+
+  it('undo reverts the most recent mutation', () => {
+    const s = createStore()
+    s.addNode({ type: 'corner' })
+    expect(s.get().nodes).toHaveLength(1)
+    s.undo()
+    expect(s.get().nodes).toHaveLength(0)
+  })
+
+  it('redo replays an undone mutation', () => {
+    const s = createStore()
+    s.addNode({ type: 'corner' })
+    s.undo()
+    expect(s.canRedo()).toBe(true)
+    s.redo()
+    expect(s.get().nodes).toHaveLength(1)
+    expect(s.canRedo()).toBe(false)
+  })
+
+  it('a new commit after undo truncates the redo tail', () => {
+    const s = createStore()
+    s.addNode({ type: 'corner' })
+    s.undo()
+    expect(s.canRedo()).toBe(true)
+    s.addNode({ type: 'site' })
+    expect(s.canRedo()).toBe(false)
+    expect(s.get().nodes).toHaveLength(1)
+    expect(s.get().nodes[0].type).toBe('site')
+  })
+
+  it('undo and redo fire change events', () => {
+    const s = createStore()
+    s.addNode({ type: 'corner' })
+    let fired = 0
+    s.subscribe(() => { fired++ })
+    s.undo()
+    expect(fired).toBe(1)
+    s.redo()
+    expect(fired).toBe(2)
+  })
+
+  it('undo is a no-op when history is at the start', () => {
+    const s = createStore()
+    expect(() => s.undo()).not.toThrow()
+    expect(s.canUndo()).toBe(false)
+  })
+
+  it('redo is a no-op when history is at the end', () => {
+    const s = createStore()
+    s.addNode({ type: 'corner' })
+    expect(() => s.redo()).not.toThrow()
+    expect(s.canRedo()).toBe(false)
+  })
+})
