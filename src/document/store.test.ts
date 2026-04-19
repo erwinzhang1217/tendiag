@@ -62,3 +62,37 @@ describe('node mutations', () => {
     expect(s.get().bonds[0].dst).toBe(c)
   })
 })
+
+describe('bond mutations', () => {
+  it('addBond assigns a stable id and appends the bond', () => {
+    const s = createStore()
+    const a = s.addNode({ type: 'corner' })
+    const b = s.addNode({ type: 'site' })
+    const id = s.addBond({ src: a, dst: b, style: 'thin' })
+    expect(id).toMatch(/^b\d+$/)
+    expect(s.get().bonds).toHaveLength(1)
+    expect(s.get().bonds[0].style).toBe('thin')
+  })
+
+  it('updateBond merges fields onto the existing bond', () => {
+    const s = createStore()
+    const a = s.addNode({ type: 'corner' })
+    const b = s.addNode({ type: 'site' })
+    const id = s.addBond({ src: a, dst: b })
+    s.updateBond(id, { style: 'thick', label: 'χ' })
+    const got = s.get().bonds[0]
+    expect(got.style).toBe('thick')
+    expect(got.label).toBe('χ')
+  })
+
+  it('removeBond removes only the targeted bond', () => {
+    const s = createStore()
+    const a = s.addNode({ type: 'corner' })
+    const b = s.addNode({ type: 'site' })
+    const id1 = s.addBond({ src: a, dst: b })
+    const id2 = s.addBond({ src: a, dst: b })
+    s.removeBond(id1)
+    expect(s.get().bonds).toHaveLength(1)
+    expect(s.get().bonds[0].id).toBe(id2)
+  })
+})
