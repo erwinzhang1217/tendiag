@@ -86,8 +86,16 @@ export function defaultSize(type: NodeType): Size {
 
 export interface Bond {
   id: string
+  /** Node id of the source endpoint. Always anchored to a node. */
   src: string
-  dst: string
+  /**
+   * Node id of the destination endpoint. If absent, the bond is "open" —
+   * the far end is placed at `dstPos` in empty canvas space, representing an
+   * external / uncontracted tensor leg.
+   */
+  dst?: string
+  /** Required when `dst` is absent. Ignored when `dst` is set. */
+  dstPos?: FreePos
   style?: BondStyle
   label?: string
   waypoints?: FreePos[]

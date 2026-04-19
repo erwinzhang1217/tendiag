@@ -38,7 +38,11 @@ export function validateDocument(value: unknown): ValidationResult {
   const bonds = d.bonds ?? []
   for (const b of bonds) {
     if (!ids.has(b.src)) errors.push(`bond ${b.id} references missing src ${b.src}`)
-    if (!ids.has(b.dst)) errors.push(`bond ${b.id} references missing dst ${b.dst}`)
+    if (b.dst !== undefined) {
+      if (!ids.has(b.dst)) errors.push(`bond ${b.id} references missing dst ${b.dst}`)
+    } else if (!b.dstPos) {
+      errors.push(`bond ${b.id} has neither dst nor dstPos (open bonds need a dstPos)`)
+    }
   }
 
   return { ok: errors.length === 0, errors }

@@ -39,4 +39,22 @@ describe('validateDocument', () => {
     expect(r.ok).toBe(false)
     expect(r.errors.join('\n')).toMatch(/duplicate/i)
   })
+
+  it('accepts an open-ended bond when dstPos is set and dst is absent', () => {
+    const d = emptyDocument()
+    d.nodes.push({ id: 'n1', type: 'site' })
+    d.bonds.push({ id: 'b1', src: 'n1', dstPos: { x: 100, y: 100 } })
+    const r = validateDocument(d)
+    expect(r.ok).toBe(true)
+    expect(r.errors).toEqual([])
+  })
+
+  it('rejects a bond with neither dst nor dstPos', () => {
+    const d = emptyDocument()
+    d.nodes.push({ id: 'n1', type: 'site' })
+    d.bonds.push({ id: 'b1', src: 'n1' })
+    const r = validateDocument(d)
+    expect(r.ok).toBe(false)
+    expect(r.errors.join('\n')).toMatch(/dstPos/)
+  })
 })
