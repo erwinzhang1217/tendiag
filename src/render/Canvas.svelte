@@ -188,12 +188,17 @@
     {@const pts = geometry.bonds[bond.id]}
     {#if pts}
       {@const s = bondStroke(bond.style)}
+      {@const bondSelected = selection.isSelected('bond', bond.id)}
       <path
+        data-testid={'bond-' + bond.id}
         d={pathD(pts)}
         fill="none"
-        stroke={s.stroke}
-        stroke-width={s.width}
-        stroke-dasharray={s.dash} />
+        stroke={bondSelected ? '#2a6fb6' : s.stroke}
+        stroke-width={bondSelected ? s.width + 0.8 : s.width}
+        stroke-dasharray={s.dash}
+        style="cursor: pointer"
+        onclick={(e) => { e.stopPropagation(); selection.select({ kind: 'bond', id: bond.id }) }}
+      />
     {/if}
   {/each}
 
