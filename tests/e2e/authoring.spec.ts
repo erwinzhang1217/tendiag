@@ -54,6 +54,51 @@ test('delete button removes selected node and cascades its bonds', async ({ page
   expect(after).toBe(before - 4)
 })
 
+test('shift-drag from one node to another creates a new bond', async ({ page }) => {
+  await page.goto('/')
+
+  const before = await page.locator('[data-testid^="bond-"]').count()
+  expect(before).toBe(12)
+
+  // c00 and a11 are not directly connected in the fixture.
+  const srcBox = await page.locator('[data-testid="node-c00"]').boundingBox()
+  const dstBox = await page.locator('[data-testid="node-a11"]').boundingBox()
+  if (!srcBox || !dstBox) throw new Error('expected nodes to be visible')
+
+  const srcCx = srcBox.x + srcBox.width / 2
+  const srcCy = srcBox.y + srcBox.height / 2
+  const dstCx = dstBox.x + dstBox.width / 2
+  const dstCy = dstBox.y + dstBox.height / 2
+
+  // Dispatch pointer events directly with shiftKey=true so the Canvas's
+  // onNodeShiftPointerDown branch triggers the bond-draw state machine.
+  await page.locator('[data-testid="node-c00"]').dispatchEvent('pointerdown', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    clientX: srcCx, clientY: srcCy,
+    shiftKey: true,
+    bubbles: true,
+  })
+  await page.locator('[data-testid="node-c00"]').dispatchEvent('pointermove', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    clientX: dstCx, clientY: dstCy,
+    shiftKey: true,
+    bubbles: true,
+  })
+  await page.locator('[data-testid="node-c00"]').dispatchEvent('pointerup', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    clientX: dstCx, clientY: dstCy,
+    shiftKey: true,
+    bubbles: true,
+  })
+
+  await expect(page.locator('[data-testid^="bond-"]')).toHaveCount(before + 1)
+})
+
 test('undo restores a deleted node; redo removes it again', async ({ page }) => {
   await page.goto('/')
 
