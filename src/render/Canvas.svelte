@@ -2,8 +2,12 @@
   import type { Document } from '../types/document'
   import type { Geometry } from '../layout/engine'
 
-  export let doc: Document
-  export let geometry: Geometry
+  interface Props {
+    doc: Document
+    geometry: Geometry
+  }
+
+  let { doc, geometry }: Props = $props()
 
   const NODE_RADIUS = 10
   const LABEL_OFFSET = 14
@@ -33,7 +37,9 @@
     return 'M ' + pts.map(p => `${p.x} ${p.y}`).join(' L ')
   }
 
-  $: viewBox = `-40 -40 ${doc.canvas.width + 80} ${doc.canvas.height + 80}`
+  let viewBox = $derived(
+    `-40 -40 ${doc.canvas.width + 80} ${doc.canvas.height + 80}`
+  )
 </script>
 
 <svg class="canvas" {viewBox} preserveAspectRatio="xMidYMid meet">

@@ -4,7 +4,7 @@
   import Canvas from './render/Canvas.svelte'
 
   const doc = ctmrg3x3
-  $: geometry = layout(doc)
+  let geometry = $derived(layout(doc))
 </script>
 
 <main>
