@@ -84,6 +84,10 @@
           font-style="italic"
           font-size="14"
           text-anchor={lp.anchor}
+          paint-order="stroke"
+          stroke="white"
+          stroke-width="3"
+          stroke-linejoin="round"
           fill="#222">
           {node.label}
         </text>
