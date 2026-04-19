@@ -5,9 +5,9 @@
   import { createSelection } from './selection.svelte'
   import Canvas from './render/Canvas.svelte'
 
-  const state = createDocumentState(structuredClone(ctmrg3x3))
+  const docState = createDocumentState(structuredClone(ctmrg3x3))
   const selection = createSelection()
-  let geometry = $derived(layout(state.doc))
+  let geometry = $derived(layout(docState.doc))
 </script>
 
 <main>
@@ -16,7 +16,7 @@
     <p class="subtitle">CTMRG 3×3 fixture</p>
   </header>
   <div class="canvas-wrap">
-    <Canvas doc={state.doc} {geometry} {state} {selection} />
+    <Canvas doc={docState.doc} {geometry} {docState} {selection} />
   </div>
 </main>
 

@@ -7,11 +7,11 @@
   interface Props {
     doc: Document
     geometry: Geometry
-    state: DocumentState
+    docState: DocumentState
     selection: SelectionState
   }
 
-  let { doc, geometry, state, selection }: Props = $props()
+  let { doc, geometry, docState, selection }: Props = $props()
 
   const NODE_RADIUS = 10
   const LABEL_OFFSET = 14
@@ -78,7 +78,7 @@
     e.preventDefault()
     const { x, y } = clientToCanvas(e.clientX, e.clientY)
     const { row, col } = nearestGridCell(x, y)
-    const id = state.addNode({ type, gridPos: { row, col } })
+    const id = docState.addNode({ type, gridPos: { row, col } })
     selection.select({ kind: 'node', id })
   }
 
@@ -116,7 +116,7 @@
     if (!nodeDrag) return
     ;(e.target as Element).releasePointerCapture?.(e.pointerId)
     const { row, col } = nearestGridCell(nodeDrag.live.x, nodeDrag.live.y)
-    state.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
+    docState.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
     nodeDrag = null
   }
 
@@ -166,7 +166,7 @@
     const m = /^node-(.+)$/.exec(testid)
     const dstId = m?.[1]
     if (dstId && dstId !== bondDraw.srcId) {
-      state.addBond({ src: bondDraw.srcId, dst: dstId })
+      docState.addBond({ src: bondDraw.srcId, dst: dstId })
     }
     bondDraw = null
   }
