@@ -127,6 +127,49 @@
     nodeDrag = null
   }
 
+  // Resize-handle state. Only one node is resizable at a time (the selected one).
+  type ResizeState = {
+    nodeId: string
+    centerX: number
+    centerY: number
+    liveW: number
+    liveH: number
+  }
+  let resizeState = $state<ResizeState | null>(null)
+  const MIN_SHAPE_SIZE = 10
+
+  function onHandlePointerDown(e: PointerEvent, nodeId: string) {
+    e.stopPropagation()
+    const pos = geometry.nodes[nodeId]
+    const size = geometry.sizes[nodeId]
+    if (!pos || !size) return
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    resizeState = {
+      nodeId,
+      centerX: pos.x,
+      centerY: pos.y,
+      liveW: size.width,
+      liveH: size.height,
+    }
+  }
+
+  function onHandlePointerMove(e: PointerEvent) {
+    if (!resizeState) return
+    const { x, y } = clientToCanvas(e.clientX, e.clientY)
+    const w = Math.max(MIN_SHAPE_SIZE, 2 * Math.abs(x - resizeState.centerX))
+    const h = Math.max(MIN_SHAPE_SIZE, 2 * Math.abs(y - resizeState.centerY))
+    resizeState = { ...resizeState, liveW: w, liveH: h }
+  }
+
+  function onHandlePointerUp(e: PointerEvent) {
+    if (!resizeState) return
+    ;(e.target as Element).releasePointerCapture?.(e.pointerId)
+    docState.updateNode(resizeState.nodeId, {
+      size: { width: resizeState.liveW, height: resizeState.liveH },
+    })
+    resizeState = null
+  }
+
   /**
    * Unified pointer handlers on the circle. Because setPointerCapture is
    * called on the circle, subsequent pointermove/pointerup events fire there
@@ -259,7 +302,10 @@
       {@const selected = selection.isSelected('node', node.id)}
       {@const livePos = nodeDrag?.nodeId === node.id ? nodeDrag.live : pos}
       {@const shape = geometry.shapes[node.id]}
-      {@const size = geometry.sizes[node.id]}
+      {@const baseSize = geometry.sizes[node.id]}
+      {@const size = resizeState?.nodeId === node.id
+        ? { width: resizeState.liveW, height: resizeState.liveH }
+        : baseSize}
       {@const fill = node.color ?? 'white'}
       {@const stroke = selected ? '#2a6fb6' : 'black'}
       {@const strokeW = selected ? 2 : 1.2}
@@ -311,6 +357,37 @@
       {/if}
     {/if}
   {/each}
+
+  <!-- resize handles for the currently selected node -->
+  {#if selection.current?.kind === 'node'}
+    {@const selId = selection.current.id}
+    {@const selPos = nodeDrag?.nodeId === selId ? nodeDrag.live : geometry.nodes[selId]}
+    {@const selBaseSize = geometry.sizes[selId]}
+    {@const selSize = resizeState?.nodeId === selId
+      ? { width: resizeState.liveW, height: resizeState.liveH }
+      : selBaseSize}
+    {#if selPos && selSize}
+      {@const hs = 3.5}
+      {@const corners = [
+        { x: selPos.x - selSize.width / 2, y: selPos.y - selSize.height / 2, cursor: 'nwse-resize' },
+        { x: selPos.x + selSize.width / 2, y: selPos.y - selSize.height / 2, cursor: 'nesw-resize' },
+        { x: selPos.x - selSize.width / 2, y: selPos.y + selSize.height / 2, cursor: 'nesw-resize' },
+        { x: selPos.x + selSize.width / 2, y: selPos.y + selSize.height / 2, cursor: 'nwse-resize' },
+      ]}
+      {#each corners as c, i (i)}
+        <rect
+          data-testid={'handle-' + i}
+          x={c.x - hs} y={c.y - hs}
+          width={hs * 2} height={hs * 2}
+          fill="#2a6fb6" stroke="white" stroke-width="1"
+          style="cursor: {c.cursor}"
+          onpointerdown={(e) => onHandlePointerDown(e, selId)}
+          onpointermove={onHandlePointerMove}
+          onpointerup={onHandlePointerUp}
+        />
+      {/each}
+    {/if}
+  {/if}
 </svg>
 
 <style>
