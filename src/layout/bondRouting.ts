@@ -1,12 +1,12 @@
 import type { FreePos } from '../types/document'
 
 /**
- * Route an axis-aligned path between two canvas points.
- * - Same row or column: straight [src, dst].
- * - Otherwise: single L-bend, horizontal-first ([src, bend, dst]).
+ * Route a straight two-point path between two canvas points.
+ *
+ * In sketch mode (free-positioned nodes) this is what users expect.
+ * Axis-aligned / L-shape routing is deferred to Plan 3's Standardize
+ * pipeline, which runs after nodes have snapped to a grid.
  */
 export function routeBond(src: FreePos, dst: FreePos): FreePos[] {
-  if (src.x === dst.x || src.y === dst.y) return [src, dst]
-  const bend: FreePos = { x: dst.x, y: src.y }
-  return [src, bend, dst]
+  return [src, dst]
 }

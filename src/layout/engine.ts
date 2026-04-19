@@ -1,9 +1,15 @@
-import type { Document, FreePos, Node } from '../types/document'
+import type { Document, FreePos, Node, Shape, Size } from '../types/document'
+import { defaultShape, defaultSize } from '../types/document'
 import { routeBond } from './bondRouting'
+import { anchorPoint } from './anchor'
 
 export interface Geometry {
   /** Node id → canvas pixel center. Nodes without a position are absent. */
   nodes: Record<string, FreePos>
+  /** Node id → resolved shape for rendering. */
+  shapes: Record<string, Shape>
+  /** Node id → resolved size for rendering. */
+  sizes: Record<string, Size>
   /** Bond id → ordered waypoints (incl. endpoints). Missing if endpoints unpositioned. */
   bonds: Record<string, FreePos[]>
 }
@@ -15,19 +21,25 @@ function nodePos(n: Node, gridSize: number): FreePos | undefined {
 }
 
 export function layout(doc: Document): Geometry {
-  const g: Geometry = { nodes: {}, bonds: {} }
+  const g: Geometry = { nodes: {}, shapes: {}, sizes: {}, bonds: {} }
   const gridSize = doc.canvas.gridSize
 
   for (const n of doc.nodes) {
     const p = nodePos(n, gridSize)
-    if (p) g.nodes[n.id] = p
+    if (p) {
+      g.nodes[n.id] = p
+      g.shapes[n.id] = n.shape ?? defaultShape(n.type)
+      g.sizes[n.id] = n.size ?? defaultSize(n.type)
+    }
   }
 
   for (const b of doc.bonds) {
-    const src = g.nodes[b.src]
-    const dst = g.nodes[b.dst]
-    if (!src || !dst) continue
-    g.bonds[b.id] = routeBond(src, dst)
+    const srcCenter = g.nodes[b.src]
+    const dstCenter = g.nodes[b.dst]
+    if (!srcCenter || !dstCenter) continue
+    const srcAnchor = anchorPoint(g.shapes[b.src], g.sizes[b.src], srcCenter, dstCenter)
+    const dstAnchor = anchorPoint(g.shapes[b.dst], g.sizes[b.dst], dstCenter, srcCenter)
+    g.bonds[b.id] = routeBond(srcAnchor, dstAnchor)
   }
 
   return g

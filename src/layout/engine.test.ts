@@ -18,14 +18,29 @@ describe('layout engine', () => {
     expect(g.nodes['n1']).toEqual({ x: 55, y: 77 })
   })
 
-  it('routes each bond through routeBond and keys by bond id', () => {
+  it('routes each bond between shape-boundary anchors, keyed by bond id', () => {
     const doc = emptyDocument()
     doc.canvas.gridSize = 40
+    // corners default to 20x20 rects; centers at (0,0) and (80,0); anchors at
+    // (10,0) and (70,0).
     doc.nodes.push({ id: 'a', type: 'corner', gridPos: { row: 0, col: 0 } })
     doc.nodes.push({ id: 'b', type: 'corner', gridPos: { row: 0, col: 2 } })
     doc.bonds.push({ id: 'e1', src: 'a', dst: 'b' })
     const g = layout(doc)
-    expect(g.bonds['e1']).toEqual([{ x: 0, y: 0 }, { x: 80, y: 0 }])
+    expect(g.bonds['e1']).toEqual([{ x: 10, y: 0 }, { x: 70, y: 0 }])
+  })
+
+  it('exposes resolved shape and size per positioned node', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'n1', type: 'site', gridPos: { row: 0, col: 0 } })
+    doc.nodes.push({ id: 'n2', type: 'corner', gridPos: { row: 0, col: 1 },
+      shape: 'triangle-up', size: { width: 30, height: 24 } })
+    const g = layout(doc)
+    expect(g.shapes['n1']).toBe('circle')
+    expect(g.sizes['n1']).toEqual({ width: 20, height: 20 })
+    expect(g.shapes['n2']).toBe('triangle-up')
+    expect(g.sizes['n2']).toEqual({ width: 30, height: 24 })
   })
 
   it('skips bonds whose endpoints cannot be positioned', () => {
