@@ -1,13 +1,17 @@
 <script lang="ts">
-  import type { Document } from '../types/document'
+  import type { Document, NodeType } from '../types/document'
   import type { Geometry } from '../layout/engine'
+  import type { DocumentState } from '../document/state.svelte'
+  import type { SelectionState } from '../selection.svelte'
 
   interface Props {
     doc: Document
     geometry: Geometry
+    state: DocumentState
+    selection: SelectionState
   }
 
-  let { doc, geometry }: Props = $props()
+  let { doc, geometry, state, selection }: Props = $props()
 
   const NODE_RADIUS = 10
   const LABEL_OFFSET = 14
@@ -40,9 +44,53 @@
   let viewBox = $derived(
     `-40 -40 ${doc.canvas.width + 80} ${doc.canvas.height + 80}`
   )
+
+  let svgEl: SVGSVGElement
+  const GRID_SIZE = () => doc.canvas.gridSize
+
+  /** Convert a pointer client coord to canvas coords (inverse of viewBox scaling). */
+  function clientToCanvas(clientX: number, clientY: number): { x: number; y: number } {
+    const pt = svgEl.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    const ctm = svgEl.getScreenCTM()
+    if (!ctm) return { x: 0, y: 0 }
+    const local = pt.matrixTransform(ctm.inverse())
+    return { x: local.x, y: local.y }
+  }
+
+  function nearestGridCell(x: number, y: number): { row: number; col: number } {
+    const g = GRID_SIZE()
+    return { row: Math.round(y / g), col: Math.round(x / g) }
+  }
+
+  function onDragOver(e: DragEvent) {
+    // Allow drop if the dataTransfer carries our mime.
+    if (e.dataTransfer?.types.includes('application/x-tendiag-nodetype')) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }
+
+  function onDrop(e: DragEvent) {
+    const type = e.dataTransfer?.getData('application/x-tendiag-nodetype') as NodeType | ''
+    if (!type) return
+    e.preventDefault()
+    const { x, y } = clientToCanvas(e.clientX, e.clientY)
+    const { row, col } = nearestGridCell(x, y)
+    const id = state.addNode({ type, gridPos: { row, col } })
+    selection.select({ kind: 'node', id })
+  }
 </script>
 
-<svg class="canvas" {viewBox} preserveAspectRatio="xMidYMid meet">
+<svg
+  bind:this={svgEl}
+  class="canvas"
+  {viewBox}
+  preserveAspectRatio="xMidYMid meet"
+  ondragover={onDragOver}
+  ondrop={onDrop}
+>
   <!-- light grid -->
   {#each Array(Math.ceil(doc.canvas.width / doc.canvas.gridSize) + 1) as _, i}
     <line
