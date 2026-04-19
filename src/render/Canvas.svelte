@@ -90,6 +90,7 @@
   preserveAspectRatio="xMidYMid meet"
   ondragover={onDragOver}
   ondrop={onDrop}
+  onclick={() => selection.clear()}
 >
   <!-- light grid -->
   {#each Array(Math.ceil(doc.canvas.width / doc.canvas.gridSize) + 1) as _, i}
@@ -123,13 +124,17 @@
   {#each doc.nodes as node (node.id)}
     {@const pos = geometry.nodes[node.id]}
     {#if pos}
+      {@const selected = selection.isSelected('node', node.id)}
       <circle
         data-testid={'node-' + node.id}
+        class:selected
         cx={pos.x} cy={pos.y}
         r={NODE_RADIUS}
         fill={node.color ?? 'white'}
-        stroke="black"
-        stroke-width="1.2" />
+        stroke={selected ? '#2a6fb6' : 'black'}
+        stroke-width={selected ? 2 : 1.2}
+        onclick={(e) => { e.stopPropagation(); selection.select({ kind: 'node', id: node.id }) }}
+      />
       {#if node.label}
         {@const lp = labelPos(pos.x, pos.y, node.labelPosition)}
         <text
