@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Document, Node, Bond } from '../types/document'
+  import { defaultShape, defaultSize } from '../types/document'
   import type { DocumentState } from '../document/state.svelte'
   import type { SelectionState } from '../selection.svelte'
 
@@ -30,8 +31,48 @@
     <p class="empty">Nothing selected.</p>
   {:else if isNode(selected)}
     {@const node = selected}
+    {@const resolvedSize = node.size ?? defaultSize(node.type)}
     <div class="field">
       <label>Type<code>{node.type}</code></label>
+    </div>
+    <div class="field">
+      <label for="shape">Shape</label>
+      <select
+        id="shape"
+        value={node.shape ?? defaultShape(node.type)}
+        onchange={(e) => docState.updateNode(node.id, { shape: (e.currentTarget as HTMLSelectElement).value as import('../types/document').Shape })}
+      >
+        <option value="circle">circle</option>
+        <option value="rect">rect</option>
+        <option value="triangle-up">triangle-up</option>
+        <option value="triangle-down">triangle-down</option>
+        <option value="triangle-left">triangle-left</option>
+        <option value="triangle-right">triangle-right</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Size</label>
+      <div class="size-row">
+        <input
+          type="number" min="4" step="2"
+          value={resolvedSize.width}
+          oninput={(e) => {
+            const w = Number((e.currentTarget as HTMLInputElement).value)
+            if (!Number.isFinite(w) || w < 4) return
+            docState.updateNode(node.id, { size: { width: w, height: resolvedSize.height } })
+          }}
+        />
+        <span>×</span>
+        <input
+          type="number" min="4" step="2"
+          value={resolvedSize.height}
+          oninput={(e) => {
+            const h = Number((e.currentTarget as HTMLInputElement).value)
+            if (!Number.isFinite(h) || h < 4) return
+            docState.updateNode(node.id, { size: { width: resolvedSize.width, height: h } })
+          }}
+        />
+      </div>
     </div>
     <div class="field">
       <label for="label">Label</label>
@@ -146,4 +187,7 @@
     outline: 2px solid #2a6fb6;
     outline-offset: 1px;
   }
+  .size-row { display: flex; align-items: center; gap: 6px; }
+  .size-row input { width: 60px; }
+  .size-row span { color: #888; }
 </style>
