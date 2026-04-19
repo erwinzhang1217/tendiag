@@ -30,9 +30,10 @@ export function standardize(doc: Document): Document {
 
   for (const n of next.nodes) {
     if (!n.freePos) continue
+    // + 0 normalizes -0 to 0; Math.round(small negative / g) returns -0.
     const target: GridPos = {
-      row: Math.round(n.freePos.y / g),
-      col: Math.round(n.freePos.x / g),
+      row: Math.round(n.freePos.y / g) + 0,
+      col: Math.round(n.freePos.x / g) + 0,
     }
     const free = nearestFreeCell(target, occupied)
     occupied.add(cellKey(free))
@@ -55,7 +56,10 @@ export function standardize(doc: Document): Document {
 
 /**
  * Spiral search for the nearest unoccupied cell starting at `target`.
- * Searches at increasing Chebyshev radius; ties broken by row-major order.
+ * Searches at increasing Chebyshev radius; within each radius, the loop
+ * visits the top/bottom edges (column-major) then the left/right edges.
+ * Deterministic but order-sensitive — only rely on it returning *some* free
+ * cell, not a specific one.
  */
 function nearestFreeCell(target: GridPos, occupied: Set<string>): GridPos {
   const key = (r: number, c: number) => `${r},${c}`

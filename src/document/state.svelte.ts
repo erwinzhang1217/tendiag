@@ -43,9 +43,10 @@ export function createDocumentState(initial?: Document): DocumentState {
     undo: store.undo,
     redo: store.redo,
     standardize: () => {
-      const next = standardizeDoc(store.get())
+      const current = store.get()
+      const next = standardizeDoc(current)
       // No-op detection: deep-equal via JSON means no new undo step is created.
-      if (JSON.stringify(next) === JSON.stringify(store.get())) return
+      if (JSON.stringify(next) === JSON.stringify(current)) return
       store.commit(d => {
         d.nodes = next.nodes
         d.bonds = next.bonds
