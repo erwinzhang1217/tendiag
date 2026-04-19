@@ -217,8 +217,22 @@
     const testid = container?.getAttribute?.('data-testid') ?? ''
     const m = /^node-(.+)$/.exec(testid)
     const dstId = m?.[1]
+
+    // Require a minimum drag distance before creating an open bond so a
+    // shift-click that barely moves doesn't spawn a stray open leg.
+    const OPEN_MIN = 12
+    const moved = Math.hypot(
+      bondDraw.live.x - bondDraw.srcPos.x,
+      bondDraw.live.y - bondDraw.srcPos.y,
+    )
+
     if (dstId && dstId !== bondDraw.srcId) {
       docState.addBond({ src: bondDraw.srcId, dst: dstId })
+    } else if (!dstId && moved >= OPEN_MIN) {
+      docState.addBond({
+        src: bondDraw.srcId,
+        dstPos: { x: bondDraw.live.x, y: bondDraw.live.y },
+      })
     }
     bondDraw = null
   }
