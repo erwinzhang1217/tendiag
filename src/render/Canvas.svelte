@@ -119,6 +119,43 @@
     state.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
     nodeDrag = null
   }
+
+  // Bond-draw state — live endpoint tracks pointer until release.
+  type BondDraw = {
+    srcId: string
+    srcPos: { x: number; y: number }
+    live: { x: number; y: number }
+  }
+  let bondDraw = $state<BondDraw | null>(null)
+
+  function onNodeShiftPointerDown(e: PointerEvent, nodeId: string) {
+    if (!e.shiftKey) return false
+    e.stopPropagation()
+    const pos = geometry.nodes[nodeId]
+    if (!pos) return false
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    bondDraw = { srcId: nodeId, srcPos: pos, live: pos }
+    return true
+  }
+
+  function onCanvasPointerMove(e: PointerEvent) {
+    if (!bondDraw) return
+    const { x, y } = clientToCanvas(e.clientX, e.clientY)
+    bondDraw = { ...bondDraw, live: { x, y } }
+  }
+
+  function onCanvasPointerUp(e: PointerEvent) {
+    if (!bondDraw) return
+    // Find whether we released over a node.
+    const target = document.elementFromPoint(e.clientX, e.clientY)
+    const testid = target?.getAttribute?.('data-testid') ?? ''
+    const m = /^node-(.+)$/.exec(testid)
+    const dstId = m?.[1]
+    if (dstId && dstId !== bondDraw.srcId) {
+      state.addBond({ src: bondDraw.srcId, dst: dstId })
+    }
+    bondDraw = null
+  }
 </script>
 
 <svg
@@ -129,6 +166,8 @@
   ondragover={onDragOver}
   ondrop={onDrop}
   onclick={() => selection.clear()}
+  onpointermove={onCanvasPointerMove}
+  onpointerup={onCanvasPointerUp}
 >
   <!-- light grid -->
   {#each Array(Math.ceil(doc.canvas.width / doc.canvas.gridSize) + 1) as _, i}
@@ -158,6 +197,15 @@
     {/if}
   {/each}
 
+  {#if bondDraw}
+    <line
+      x1={bondDraw.srcPos.x} y1={bondDraw.srcPos.y}
+      x2={bondDraw.live.x}  y2={bondDraw.live.y}
+      stroke="#2a6fb6" stroke-width="1.2"
+      stroke-dasharray="4 3"
+      pointer-events="none" />
+  {/if}
+
   <!-- nodes -->
   {#each doc.nodes as node (node.id)}
     {@const pos = geometry.nodes[node.id]}
@@ -173,7 +221,10 @@
         stroke={selected ? '#2a6fb6' : 'black'}
         stroke-width={selected ? 2 : 1.2}
         onclick={(e) => { e.stopPropagation(); selection.select({ kind: 'node', id: node.id }) }}
-        onpointerdown={(e) => onNodePointerDown(e, node.id)}
+        onpointerdown={(e) => {
+          if (onNodeShiftPointerDown(e, node.id)) return
+          onNodePointerDown(e, node.id)
+        }}
         onpointermove={onNodePointerMove}
         onpointerup={onNodePointerUp}
         style="cursor: grab"
