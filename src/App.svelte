@@ -1,4 +1,35 @@
+<script lang="ts">
+  import { ctmrg3x3 } from './fixtures/ctmrg-3x3'
+  import { layout } from './layout/engine'
+  import Canvas from './render/Canvas.svelte'
+
+  const doc = ctmrg3x3
+  $: geometry = layout(doc)
+</script>
+
 <main>
-  <h1>tendiag</h1>
-  <p>Scaffolding in place. Fixture rendering arrives in task 11.</p>
+  <header>
+    <h1>tendiag</h1>
+    <p class="subtitle">CTMRG 3×3 fixture</p>
+  </header>
+  <div class="canvas-wrap">
+    <Canvas {doc} {geometry} />
+  </div>
 </main>
+
+<style>
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px;
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  header h1 { margin: 0; font-size: 20px; }
+  .subtitle { margin: 2px 0 16px; color: #666; font-size: 13px; }
+  .canvas-wrap {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+  }
+</style>
