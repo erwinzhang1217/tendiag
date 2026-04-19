@@ -230,11 +230,12 @@
     {@const pos = geometry.nodes[node.id]}
     {#if pos}
       {@const selected = selection.isSelected('node', node.id)}
+      {@const livePos = nodeDrag?.nodeId === node.id ? nodeDrag.live : pos}
       <circle
         data-testid={'node-' + node.id}
         class:selected
-        cx={nodeDrag?.nodeId === node.id ? nodeDrag.live.x : pos.x}
-        cy={nodeDrag?.nodeId === node.id ? nodeDrag.live.y : pos.y}
+        cx={livePos.x}
+        cy={livePos.y}
         r={NODE_RADIUS}
         fill={node.color ?? 'white'}
         stroke={selected ? '#2a6fb6' : 'black'}
@@ -249,7 +250,7 @@
         style="cursor: grab"
       />
       {#if node.label}
-        {@const lp = labelPos(pos.x, pos.y, node.labelPosition)}
+        {@const lp = labelPos(livePos.x, livePos.y, node.labelPosition)}
         <text
           x={lp.x} y={lp.y}
           font-family="serif"
