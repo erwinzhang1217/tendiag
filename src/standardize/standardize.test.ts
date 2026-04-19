@@ -38,3 +38,36 @@ describe('standardize', () => {
     expect(twice).toEqual(once)
   })
 })
+
+describe('collision resolution', () => {
+  it('bumps the second colliding node to a neighboring free cell', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'a', type: 'site', freePos: { x: 3, y: 2 } })
+    doc.nodes.push({ id: 'b', type: 'site', freePos: { x: -4, y: 5 } })
+    const out = standardize(doc)
+    expect(out.nodes[0].gridPos).toEqual({ row: 0, col: 0 })
+    expect(out.nodes[1].gridPos).not.toEqual({ row: 0, col: 0 })
+  })
+
+  it('never leaves two nodes in the same cell', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    for (let i = 0; i < 5; i++) {
+      doc.nodes.push({ id: 'n' + i, type: 'site', freePos: { x: 0, y: 0 } })
+    }
+    const out = standardize(doc)
+    const keys = out.nodes.map(n => `${n.gridPos!.row},${n.gridPos!.col}`)
+    expect(new Set(keys).size).toBe(5)
+  })
+
+  it('does not bump a node that lands on an unoccupied cell', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'a', type: 'site', freePos: { x: 0, y: 0 } })
+    doc.nodes.push({ id: 'b', type: 'site', freePos: { x: 85, y: 0 } })
+    const out = standardize(doc)
+    expect(out.nodes[0].gridPos).toEqual({ row: 0, col: 0 })
+    expect(out.nodes[1].gridPos).toEqual({ row: 0, col: 2 })
+  })
+})

@@ -6,7 +6,10 @@ import type { Document, GridPos, Node } from '../types/document'
  * What it does:
  *  - any node whose position is `freePos` gets a `gridPos` assigned based
  *    on the nearest grid cell, and `freePos` is cleared.
- *  - nodes that already have `gridPos` are left alone.
+ *  - if two nodes round to the same cell, the one later in the array is
+ *    bumped to the nearest free neighboring cell (spiral search).
+ *  - nodes that already have `gridPos` are left alone (and reserve their
+ *    cell before freePos nodes are placed).
  *
  * What it does NOT do (user choices, preserved):
  *  - sizes, shapes, label positions, fill colors, labels, label text.
@@ -17,16 +20,51 @@ export function standardize(doc: Document): Document {
   const g = doc.canvas.gridSize
   const next: Document = structuredClone(doc)
 
+  const cellKey = (p: GridPos): string => `${p.row},${p.col}`
+  const occupied = new Set<string>()
+
+  // Reserve cells of already-gridded nodes first.
   for (const n of next.nodes) {
-    if (n.freePos) {
-      const gridPos: GridPos = {
-        row: Math.round(n.freePos.y / g),
-        col: Math.round(n.freePos.x / g),
-      }
-      n.gridPos = gridPos
-      delete (n as Partial<Node>).freePos
+    if (n.gridPos) occupied.add(cellKey(n.gridPos))
+  }
+
+  for (const n of next.nodes) {
+    if (!n.freePos) continue
+    const target: GridPos = {
+      row: Math.round(n.freePos.y / g),
+      col: Math.round(n.freePos.x / g),
     }
+    const free = nearestFreeCell(target, occupied)
+    occupied.add(cellKey(free))
+    n.gridPos = free
+    delete (n as Partial<Node>).freePos
   }
 
   return next
+}
+
+/**
+ * Spiral search for the nearest unoccupied cell starting at `target`.
+ * Searches at increasing Chebyshev radius; ties broken by row-major order.
+ */
+function nearestFreeCell(target: GridPos, occupied: Set<string>): GridPos {
+  const key = (r: number, c: number) => `${r},${c}`
+  if (!occupied.has(key(target.row, target.col))) return target
+  for (let r = 1; r < 100; r++) {
+    for (let dc = -r; dc <= r; dc++) {
+      for (const dr of [-r, r]) {
+        const row = target.row + dr
+        const col = target.col + dc
+        if (!occupied.has(key(row, col))) return { row, col }
+      }
+    }
+    for (let dr = -r + 1; dr < r; dr++) {
+      for (const dc of [-r, r]) {
+        const row = target.row + dr
+        const col = target.col + dc
+        if (!occupied.has(key(row, col))) return { row, col }
+      }
+    }
+  }
+  return target
 }
