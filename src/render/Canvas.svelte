@@ -81,6 +81,44 @@
     const id = state.addNode({ type, gridPos: { row, col } })
     selection.select({ kind: 'node', id })
   }
+
+  // Drag-node state — pixel offset so the node follows the cursor precisely.
+  type NodeDrag = {
+    nodeId: string
+    offsetX: number
+    offsetY: number
+    live: { x: number; y: number }  // pixel, updated on pointermove
+  }
+  let nodeDrag = $state<NodeDrag | null>(null)
+
+  function onNodePointerDown(e: PointerEvent, nodeId: string) {
+    e.stopPropagation()
+    const pos = geometry.nodes[nodeId]
+    if (!pos) return
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    const { x, y } = clientToCanvas(e.clientX, e.clientY)
+    nodeDrag = {
+      nodeId,
+      offsetX: x - pos.x,
+      offsetY: y - pos.y,
+      live: { x: pos.x, y: pos.y },
+    }
+    selection.select({ kind: 'node', id: nodeId })
+  }
+
+  function onNodePointerMove(e: PointerEvent) {
+    if (!nodeDrag) return
+    const { x, y } = clientToCanvas(e.clientX, e.clientY)
+    nodeDrag = { ...nodeDrag, live: { x: x - nodeDrag.offsetX, y: y - nodeDrag.offsetY } }
+  }
+
+  function onNodePointerUp(e: PointerEvent) {
+    if (!nodeDrag) return
+    ;(e.target as Element).releasePointerCapture?.(e.pointerId)
+    const { row, col } = nearestGridCell(nodeDrag.live.x, nodeDrag.live.y)
+    state.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
+    nodeDrag = null
+  }
 </script>
 
 <svg
@@ -128,12 +166,17 @@
       <circle
         data-testid={'node-' + node.id}
         class:selected
-        cx={pos.x} cy={pos.y}
+        cx={nodeDrag?.nodeId === node.id ? nodeDrag.live.x : pos.x}
+        cy={nodeDrag?.nodeId === node.id ? nodeDrag.live.y : pos.y}
         r={NODE_RADIUS}
         fill={node.color ?? 'white'}
         stroke={selected ? '#2a6fb6' : 'black'}
         stroke-width={selected ? 2 : 1.2}
         onclick={(e) => { e.stopPropagation(); selection.select({ kind: 'node', id: node.id }) }}
+        onpointerdown={(e) => onNodePointerDown(e, node.id)}
+        onpointermove={onNodePointerMove}
+        onpointerup={onNodePointerUp}
+        style="cursor: grab"
       />
       {#if node.label}
         {@const lp = labelPos(pos.x, pos.y, node.labelPosition)}
