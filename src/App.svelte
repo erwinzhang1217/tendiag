@@ -3,36 +3,53 @@
   import { layout } from './layout/engine'
   import { createDocumentState } from './document/state.svelte'
   import { createSelection } from './selection.svelte'
+  import { installShortcuts } from './shortcuts.svelte'
   import Canvas from './render/Canvas.svelte'
+  import Palette from './ui/Palette.svelte'
+  import Inspector from './ui/Inspector.svelte'
+  import Toolbar from './ui/Toolbar.svelte'
 
   const docState = createDocumentState(structuredClone(ctmrg3x3))
   const selection = createSelection()
+
   let geometry = $derived(layout(docState.doc))
+
+  $effect(() => {
+    return installShortcuts({ docState, selection })
+  })
 </script>
 
 <main>
-  <header>
-    <h1>tendiag</h1>
-    <p class="subtitle">CTMRG 3×3 fixture</p>
-  </header>
-  <div class="canvas-wrap">
-    <Canvas doc={docState.doc} {geometry} {docState} {selection} />
+  <Toolbar {docState} {selection} />
+  <div class="body">
+    <Palette />
+    <div class="canvas-wrap">
+      <Canvas doc={docState.doc} {geometry} {docState} {selection} />
+    </div>
+    <Inspector doc={docState.doc} {docState} {selection} />
   </div>
 </main>
 
 <style>
+  :global(html, body, #app) { height: 100%; margin: 0; }
   main {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 24px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     font-family: -apple-system, system-ui, sans-serif;
+    background: white;
   }
-  header h1 { margin: 0; font-size: 20px; }
-  .subtitle { margin: 2px 0 16px; color: #666; font-size: 13px; }
+  .body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
   .canvas-wrap {
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+    background:
+      repeating-linear-gradient(to right,  #f8f8f8 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(to bottom, #f8f8f8 0 1px, transparent 1px 40px),
+      white;
   }
 </style>
