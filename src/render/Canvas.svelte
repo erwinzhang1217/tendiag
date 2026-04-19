@@ -13,17 +13,27 @@
 
   let { doc, geometry, docState, selection }: Props = $props()
 
-  const NODE_RADIUS = 10
-  const LABEL_OFFSET = 14
+  const LABEL_PAD = 4
 
-  function labelPos(nodeX: number, nodeY: number, position?: string) {
+  /**
+   * Position a node's label relative to its bounding box, with a small pad so
+   * it sits clear of the shape's stroke. Size is the node's {width, height};
+   * when unavailable we fall back to a 20×20 default.
+   */
+  function labelPos(
+    nodeX: number, nodeY: number,
+    position: string | undefined,
+    size: { width: number; height: number },
+  ) {
+    const hw = size.width / 2
+    const hh = size.height / 2
     switch (position) {
-      case 'outside-top':    return { x: nodeX, y: nodeY - LABEL_OFFSET, anchor: 'middle' }
-      case 'outside-bottom': return { x: nodeX, y: nodeY + LABEL_OFFSET + 8, anchor: 'middle' }
-      case 'outside-left':   return { x: nodeX - LABEL_OFFSET, y: nodeY + 4, anchor: 'end' }
-      case 'outside-right':  return { x: nodeX + LABEL_OFFSET, y: nodeY + 4, anchor: 'start' }
+      case 'outside-top':    return { x: nodeX, y: nodeY - hh - LABEL_PAD, anchor: 'middle' }
+      case 'outside-bottom': return { x: nodeX, y: nodeY + hh + LABEL_PAD + 10, anchor: 'middle' }
+      case 'outside-left':   return { x: nodeX - hw - LABEL_PAD, y: nodeY + 4, anchor: 'end' }
+      case 'outside-right':  return { x: nodeX + hw + LABEL_PAD, y: nodeY + 4, anchor: 'start' }
       case 'inside':         return { x: nodeX, y: nodeY + 4, anchor: 'middle' }
-      default:               return { x: nodeX + LABEL_OFFSET, y: nodeY + 4, anchor: 'start' }
+      default:               return { x: nodeX + hw + LABEL_PAD, y: nodeY + 4, anchor: 'start' }
     }
   }
 
@@ -157,15 +167,35 @@
 
   function onCanvasPointerUp(e: PointerEvent) {
     if (!bondDraw) return
-    // Find whether we released over a node.
-    const target = document.elementFromPoint(e.clientX, e.clientY)
-    const testid = target?.getAttribute?.('data-testid') ?? ''
+    // Find whether we released over a node. elementFromPoint returns the
+    // innermost SVG shape; walk up to find the node <g> via its data-testid.
+    const hit = document.elementFromPoint(e.clientX, e.clientY)
+    const container = hit?.closest?.('[data-testid]') as Element | null
+    const testid = container?.getAttribute?.('data-testid') ?? ''
     const m = /^node-(.+)$/.exec(testid)
     const dstId = m?.[1]
     if (dstId && dstId !== bondDraw.srcId) {
       docState.addBond({ src: bondDraw.srcId, dst: dstId })
     }
     bondDraw = null
+  }
+
+  /** Build the "points" attribute for a triangle of a given orientation. */
+  function trianglePoints(
+    shape: 'triangle-up' | 'triangle-down' | 'triangle-left' | 'triangle-right',
+    cx: number, cy: number, w: number, h: number,
+  ): string {
+    const hw = w / 2, hh = h / 2
+    switch (shape) {
+      case 'triangle-up':
+        return `${cx},${cy - hh} ${cx - hw},${cy + hh} ${cx + hw},${cy + hh}`
+      case 'triangle-down':
+        return `${cx},${cy + hh} ${cx - hw},${cy - hh} ${cx + hw},${cy - hh}`
+      case 'triangle-left':
+        return `${cx - hw},${cy} ${cx + hw},${cy - hh} ${cx + hw},${cy + hh}`
+      case 'triangle-right':
+        return `${cx + hw},${cy} ${cx - hw},${cy - hh} ${cx - hw},${cy + hh}`
+    }
   }
 </script>
 
@@ -228,15 +258,14 @@
     {#if pos}
       {@const selected = selection.isSelected('node', node.id)}
       {@const livePos = nodeDrag?.nodeId === node.id ? nodeDrag.live : pos}
-      <circle
+      {@const shape = geometry.shapes[node.id]}
+      {@const size = geometry.sizes[node.id]}
+      {@const fill = node.color ?? 'white'}
+      {@const stroke = selected ? '#2a6fb6' : 'black'}
+      {@const strokeW = selected ? 2 : 1.2}
+
+      <g
         data-testid={'node-' + node.id}
-        class:selected
-        cx={livePos.x}
-        cy={livePos.y}
-        r={NODE_RADIUS}
-        fill={node.color ?? 'white'}
-        stroke={selected ? '#2a6fb6' : 'black'}
-        stroke-width={selected ? 2 : 1.2}
         onclick={(e) => { e.stopPropagation(); selection.select({ kind: 'node', id: node.id }) }}
         onpointerdown={(e) => {
           if (onNodeShiftPointerDown(e, node.id)) return
@@ -245,9 +274,26 @@
         onpointermove={onCirclePointerMove}
         onpointerup={onCirclePointerUp}
         style="cursor: grab"
-      />
+      >
+        {#if shape === 'circle'}
+          <ellipse
+            cx={livePos.x} cy={livePos.y}
+            rx={size.width / 2} ry={size.height / 2}
+            {fill} {stroke} stroke-width={strokeW} />
+        {:else if shape === 'rect'}
+          <rect
+            x={livePos.x - size.width / 2} y={livePos.y - size.height / 2}
+            width={size.width} height={size.height}
+            {fill} {stroke} stroke-width={strokeW} />
+        {:else}
+          <polygon
+            points={trianglePoints(shape, livePos.x, livePos.y, size.width, size.height)}
+            {fill} {stroke} stroke-width={strokeW} />
+        {/if}
+      </g>
+
       {#if node.label}
-        {@const lp = labelPos(livePos.x, livePos.y, node.labelPosition)}
+        {@const lp = labelPos(livePos.x, livePos.y, node.labelPosition, size)}
         <text
           x={lp.x} y={lp.y}
           font-family="serif"
@@ -258,7 +304,8 @@
           stroke="white"
           stroke-width="3"
           stroke-linejoin="round"
-          fill="#222">
+          fill="#222"
+          pointer-events="none">
           {node.label}
         </text>
       {/if}
