@@ -30,6 +30,16 @@ describe('layout engine', () => {
     expect(g.bonds['e1']).toEqual([{ x: 10, y: 0 }, { x: 70, y: 0 }])
   })
 
+  it('routes an open bond from src anchor to dstPos', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    // site default circle 20x20 at (0,0); anchor toward (120,0) is (10,0).
+    doc.nodes.push({ id: 'n1', type: 'site', gridPos: { row: 0, col: 0 } })
+    doc.bonds.push({ id: 'b1', src: 'n1', dstPos: { x: 120, y: 0 } })
+    const g = layout(doc)
+    expect(g.bonds['b1']).toEqual([{ x: 10, y: 0 }, { x: 120, y: 0 }])
+  })
+
   it('exposes resolved shape and size per positioned node', () => {
     const doc = emptyDocument()
     doc.canvas.gridSize = 40

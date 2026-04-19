@@ -35,10 +35,23 @@ export function layout(doc: Document): Geometry {
 
   for (const b of doc.bonds) {
     const srcCenter = g.nodes[b.src]
-    const dstCenter = g.nodes[b.dst]
-    if (!srcCenter || !dstCenter) continue
+    if (!srcCenter) continue
+
+    let dstCenter: FreePos | undefined
+    let dstAnchor: FreePos
+    if (b.dst !== undefined) {
+      dstCenter = g.nodes[b.dst]
+      if (!dstCenter) continue
+      dstAnchor = anchorPoint(g.shapes[b.dst], g.sizes[b.dst], dstCenter, srcCenter)
+    } else if (b.dstPos) {
+      // Open-ended bond: far end is a bare point in canvas space.
+      dstCenter = b.dstPos
+      dstAnchor = b.dstPos
+    } else {
+      continue
+    }
+
     const srcAnchor = anchorPoint(g.shapes[b.src], g.sizes[b.src], srcCenter, dstCenter)
-    const dstAnchor = anchorPoint(g.shapes[b.dst], g.sizes[b.dst], dstCenter, srcCenter)
     g.bonds[b.id] = routeBond(srcAnchor, dstAnchor)
   }
 
