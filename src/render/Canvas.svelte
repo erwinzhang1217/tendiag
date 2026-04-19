@@ -45,7 +45,7 @@
     `-40 -40 ${doc.canvas.width + 80} ${doc.canvas.height + 80}`
   )
 
-  let svgEl: SVGSVGElement
+  let svgEl: SVGSVGElement = undefined!
   const GRID_SIZE = () => doc.canvas.gridSize
 
   /** Convert a pointer client coord to canvas coords (inverse of viewBox scaling). */
@@ -118,6 +118,20 @@
     const { row, col } = nearestGridCell(nodeDrag.live.x, nodeDrag.live.y)
     state.updateNode(nodeDrag.nodeId, { gridPos: { row, col }, freePos: undefined })
     nodeDrag = null
+  }
+
+  /**
+   * Unified pointer handlers on the circle. Because setPointerCapture is
+   * called on the circle, subsequent pointermove/pointerup events fire there
+   * (not on the SVG root), so we must dispatch both cases from the circle.
+   */
+  function onCirclePointerMove(e: PointerEvent) {
+    if (bondDraw) onCanvasPointerMove(e)
+    else if (nodeDrag) onNodePointerMove(e)
+  }
+  function onCirclePointerUp(e: PointerEvent) {
+    if (bondDraw) { onCanvasPointerUp(e); return }
+    if (nodeDrag) onNodePointerUp(e)
   }
 
   // Bond-draw state — live endpoint tracks pointer until release.
@@ -230,8 +244,8 @@
           if (onNodeShiftPointerDown(e, node.id)) return
           onNodePointerDown(e, node.id)
         }}
-        onpointermove={onNodePointerMove}
-        onpointerup={onNodePointerUp}
+        onpointermove={onCirclePointerMove}
+        onpointerup={onCirclePointerUp}
         style="cursor: grab"
       />
       {#if node.label}
