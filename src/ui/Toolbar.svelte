@@ -9,6 +9,19 @@
 
   let { docState, selection }: Props = $props()
 
+  /** True when nothing is off-grid — the Standardize button should be disabled. */
+  let alreadyCanonical = $derived.by(() => {
+    for (const n of docState.doc.nodes) if (n.freePos) return false
+    const g = docState.doc.canvas.gridSize
+    for (const b of docState.doc.bonds) {
+      if (b.dstPos && b.dst === undefined) {
+        if (Math.abs(b.dstPos.x - Math.round(b.dstPos.x / g) * g) > 1e-6) return false
+        if (Math.abs(b.dstPos.y - Math.round(b.dstPos.y / g) * g) > 1e-6) return false
+      }
+    }
+    return true
+  })
+
   function deleteSelected() {
     const s = selection.current
     if (!s) return
@@ -31,6 +44,13 @@
     disabled={!docState.canRedo}
     onclick={() => docState.redo()}
   >Redo</button>
+  <div class="sep"></div>
+  <button
+    data-testid="btn-standardize"
+    class="primary"
+    disabled={alreadyCanonical}
+    onclick={() => docState.standardize()}
+  >Standardize</button>
   <div class="sep"></div>
   <button
     data-testid="btn-delete"
@@ -66,4 +86,10 @@
   }
   .toolbar button:hover:not(:disabled) { background: #f0f4ff; }
   .toolbar button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .toolbar button.primary {
+    background: #2a6fb6;
+    color: white;
+    border-color: #1f5a95;
+  }
+  .toolbar button.primary:hover:not(:disabled) { background: #3582cf; }
 </style>
