@@ -40,6 +40,16 @@ export function standardize(doc: Document): Document {
     delete (n as Partial<Node>).freePos
   }
 
+  for (const b of next.bonds) {
+    if (b.dstPos && b.dst === undefined) {
+      // + 0 normalizes -0 to 0 so deep-equals on coordinates work consistently.
+      b.dstPos = {
+        x: Math.round(b.dstPos.x / g) * g + 0,
+        y: Math.round(b.dstPos.y / g) * g + 0,
+      }
+    }
+  }
+
   return next
 }
 

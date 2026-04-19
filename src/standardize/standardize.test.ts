@@ -71,3 +71,25 @@ describe('collision resolution', () => {
     expect(out.nodes[1].gridPos).toEqual({ row: 0, col: 2 })
   })
 })
+
+describe('open-bond dstPos snapping', () => {
+  it('snaps dstPos to the nearest grid cell center', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'a', type: 'site', gridPos: { row: 0, col: 0 } })
+    doc.bonds.push({ id: 'b1', src: 'a', dstPos: { x: 85, y: -3 } })
+    const out = standardize(doc)
+    expect(out.bonds[0].dstPos).toEqual({ x: 80, y: 0 })
+  })
+
+  it('leaves a closed bond (dst set) untouched', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'a', type: 'site', gridPos: { row: 0, col: 0 } })
+    doc.nodes.push({ id: 'b', type: 'site', gridPos: { row: 0, col: 1 } })
+    doc.bonds.push({ id: 'b1', src: 'a', dst: 'b' })
+    const out = standardize(doc)
+    expect(out.bonds[0].dst).toBe('b')
+    expect(out.bonds[0].dstPos).toBeUndefined()
+  })
+})
