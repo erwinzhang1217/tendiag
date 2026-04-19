@@ -23,11 +23,27 @@ export interface Store {
 let idCounter = 0
 const nextId = (prefix: 'n' | 'b'): string => `${prefix}${++idCounter}`
 
+/** Advance idCounter past any numeric-suffix IDs in the loaded document. */
+function hydrateIdCounter(d: Document): void {
+  const pat = /^[nb](\d+)$/
+  let max = idCounter
+  for (const n of d.nodes) {
+    const m = pat.exec(n.id)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  for (const b of d.bonds) {
+    const m = pat.exec(b.id)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  idCounter = max
+}
+
 /** History snapshots share no references with the live doc; always clone on write. */
 const HISTORY_LIMIT = 100
 
 export function createStore(initial?: Document): Store {
   const start: Document = initial ?? emptyDocument()
+  hydrateIdCounter(start)
   let history: Document[] = [start]
   let index = 0
   const listeners = new Set<Listener>()
