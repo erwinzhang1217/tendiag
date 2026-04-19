@@ -36,3 +36,35 @@ describe('createDocumentState', () => {
     expect(s.doc.nodes).toHaveLength(1)
   })
 })
+
+describe('standardize integration', () => {
+  it('standardize() snaps all freeform nodes to grid in one undo step', () => {
+    const s = createDocumentState()
+    const id = s.addNode({ type: 'site', freePos: { x: 85, y: 125 } })
+    s.standardize()
+    const n = s.doc.nodes.find(x => x.id === id)!
+    expect(n.gridPos).toEqual({ row: 3, col: 2 })
+    expect(n.freePos).toBeUndefined()
+    s.undo()
+    const n2 = s.doc.nodes.find(x => x.id === id)!
+    expect(n2.freePos).toEqual({ x: 85, y: 125 })
+    expect(n2.gridPos).toBeUndefined()
+  })
+
+  it('standardize() on an empty doc is a no-op (no new undo step)', () => {
+    const s = createDocumentState()
+    expect(s.canUndo).toBe(false)
+    s.standardize()
+    expect(s.canUndo).toBe(false)
+  })
+
+  it('standardize() on a canonical doc is a no-op', () => {
+    const s = createDocumentState()
+    s.addNode({ type: 'site', gridPos: { row: 0, col: 0 } })
+    const beforeCount = s.doc.nodes.length
+    s.standardize()
+    expect(s.doc.nodes).toHaveLength(beforeCount)
+    s.undo()
+    expect(s.canUndo).toBe(false)
+  })
+})

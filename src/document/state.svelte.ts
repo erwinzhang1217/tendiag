@@ -1,5 +1,6 @@
 import type { Document, Node, Bond } from '../types/document'
 import { createStore } from './store'
+import { standardize as standardizeDoc } from '../standardize/standardize'
 
 export interface DocumentState {
   readonly doc: Document
@@ -13,6 +14,8 @@ export interface DocumentState {
   removeBond(id: string): void
   undo(): void
   redo(): void
+  /** Snap freeform positions to grid. No-op if already canonical. */
+  standardize(): void
 }
 
 export function createDocumentState(initial?: Document): DocumentState {
@@ -39,5 +42,14 @@ export function createDocumentState(initial?: Document): DocumentState {
     removeBond: store.removeBond,
     undo: store.undo,
     redo: store.redo,
+    standardize: () => {
+      const next = standardizeDoc(store.get())
+      // No-op detection: deep-equal via JSON means no new undo step is created.
+      if (JSON.stringify(next) === JSON.stringify(store.get())) return
+      store.commit(d => {
+        d.nodes = next.nodes
+        d.bonds = next.bonds
+      })
+    },
   }
 }
