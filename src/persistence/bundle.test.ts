@@ -73,4 +73,28 @@ describe('importBundle', () => {
     expect(r.ok).toBe(true)
     expect(lib.all.find(t => t.id === saved.id)!.name).toBe('orig')
   })
+
+  it('advances the id counter past imported ids so saveUser does not collide', () => {
+    const lib = createLibrary()
+    const bundle = JSON.stringify({
+      version: '1.0',
+      templates: [{
+        id: 'user-20', name: 'imported', source: 'user',
+        nodes: [{ id: 'n1', type: 'site' }],
+        bonds: [],
+        canonicalLayout: { n1: { row: 0, col: 0 } },
+        createdAt: '', updatedAt: '',
+      }],
+    })
+    const r = importBundle(lib, bundle)
+    expect(r.ok).toBe(true)
+    const fresh = lib.saveUser('after-import', {
+      nodes: [{ id: 'n1', type: 'site' }],
+      bonds: [],
+      canonicalLayout: { n1: { row: 0, col: 0 } },
+    })
+    // Counter must have been bumped past 20.
+    const freshNum = Number(/^user-(\d+)$/.exec(fresh.id)![1])
+    expect(freshNum).toBeGreaterThan(20)
+  })
 })

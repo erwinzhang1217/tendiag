@@ -80,6 +80,12 @@ export function createLibrary(): TemplateLibrary {
       }
       if (added > 0) {
         user = [...user, ...toAdd]
+        // Advance the id counter past every imported id so subsequent saveUser
+        // calls don't generate a colliding id.
+        for (const t of toAdd) {
+          const m = /^user-(\d+)$/.exec(t.id)
+          if (m) userIdCounter = Math.max(userIdCounter, Number(m[1]))
+        }
         persist()
       }
       return added
