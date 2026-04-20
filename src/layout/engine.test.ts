@@ -64,46 +64,24 @@ describe('layout engine', () => {
   })
 })
 
-describe('grid-aware bond routing', () => {
-  it('uses L-shape for a diagonal bond between two grid-aligned nodes', () => {
+describe('bonds are always straight two-point paths', () => {
+  it('straight diagonal for a diagonal bond between grid-aligned nodes', () => {
     const doc = emptyDocument()
     doc.canvas.gridSize = 40
     doc.nodes.push({ id: 'a', type: 'corner', gridPos: { row: 0, col: 0 } })
     doc.nodes.push({ id: 'b', type: 'corner', gridPos: { row: 1, col: 2 } })
     doc.bonds.push({ id: 'e1', src: 'a', dst: 'b' })
     const g = layout(doc)
-    // Rect anchors clip along the ray toward the other center. For 20x20
-    // rects at (0,0) and (80,40), source anchor is (10, 5) and dest is
-    // (70, 35). L-shape horizontal-first: [src, (dst.x, src.y), dst].
-    expect(g.bonds['e1']).toEqual([
-      { x: 10, y: 5 }, { x: 70, y: 5 }, { x: 70, y: 35 },
-    ])
+    // Centers at (0,0) and (80,40). |dx|=80 > |dy|=40 → E/W ports.
+    // Src E port: (10, 0). Dst W port: (70, 40). Straight line between them.
+    expect(g.bonds['e1']).toEqual([{ x: 10, y: 0 }, { x: 70, y: 40 }])
   })
 
-  it('uses a straight line for a diagonal bond when an endpoint is freePos', () => {
-    const doc = emptyDocument()
-    doc.canvas.gridSize = 40
-    doc.nodes.push({ id: 'a', type: 'corner', gridPos: { row: 0, col: 0 } })
-    doc.nodes.push({ id: 'b', type: 'corner', freePos: { x: 90, y: 55 } })
-    doc.bonds.push({ id: 'e1', src: 'a', dst: 'b' })
-    const g = layout(doc)
-    expect(g.bonds['e1']).toHaveLength(2)
-  })
-
-  it('uses L-shape for an open bond when dstPos is grid-aligned', () => {
+  it('straight line for an open bond, regardless of dstPos alignment', () => {
     const doc = emptyDocument()
     doc.canvas.gridSize = 40
     doc.nodes.push({ id: 'a', type: 'corner', gridPos: { row: 0, col: 0 } })
     doc.bonds.push({ id: 'e1', src: 'a', dstPos: { x: 80, y: 40 } })
-    const g = layout(doc)
-    expect(g.bonds['e1']).toHaveLength(3)
-  })
-
-  it('uses straight line for an open bond when dstPos is off-grid', () => {
-    const doc = emptyDocument()
-    doc.canvas.gridSize = 40
-    doc.nodes.push({ id: 'a', type: 'corner', gridPos: { row: 0, col: 0 } })
-    doc.bonds.push({ id: 'e1', src: 'a', dstPos: { x: 85, y: 42 } })
     const g = layout(doc)
     expect(g.bonds['e1']).toHaveLength(2)
   })

@@ -33,42 +33,26 @@ export function layout(doc: Document): Geometry {
     }
   }
 
-  // Index nodes by id so we can query their original grid state.
-  const nodeById = new Map<string, Node>()
-  for (const n of doc.nodes) nodeById.set(n.id, n)
-
-  const isGridAligned = (p: FreePos | undefined): boolean =>
-    !!p &&
-    Math.abs(p.x - Math.round(p.x / gridSize) * gridSize) < 1e-6 &&
-    Math.abs(p.y - Math.round(p.y / gridSize) * gridSize) < 1e-6
-
   for (const b of doc.bonds) {
     const srcCenter = g.nodes[b.src]
     if (!srcCenter) continue
-    const srcNode = nodeById.get(b.src)
-    const srcGrid = !!srcNode?.gridPos
 
     let dstCenter: FreePos | undefined
     let dstAnchor: FreePos
-    let dstGrid = false
     if (b.dst !== undefined) {
       dstCenter = g.nodes[b.dst]
       if (!dstCenter) continue
-      const dstNode = nodeById.get(b.dst)
-      dstGrid = !!dstNode?.gridPos
       dstAnchor = anchorPoint(g.shapes[b.dst], g.sizes[b.dst], dstCenter, srcCenter)
     } else if (b.dstPos) {
       // Open-ended bond: far end is a bare point in canvas space.
       dstCenter = b.dstPos
       dstAnchor = b.dstPos
-      dstGrid = isGridAligned(b.dstPos)
     } else {
       continue
     }
 
     const srcAnchor = anchorPoint(g.shapes[b.src], g.sizes[b.src], srcCenter, dstCenter)
-    const preferAxisAligned = srcGrid && dstGrid
-    g.bonds[b.id] = routeBond(srcAnchor, dstAnchor, preferAxisAligned)
+    g.bonds[b.id] = routeBond(srcAnchor, dstAnchor)
   }
 
   return g
