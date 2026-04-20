@@ -14,6 +14,8 @@ export interface SaveUserPayload {
 export interface TemplateLibrary {
   readonly all: readonly Template[]
   saveUser(name: string, payload: SaveUserPayload): Template
+  /** Add templates from an import, skipping any whose id already exists. */
+  addUserTemplates(imports: readonly Template[]): number
 }
 
 function loadUserTemplates(): Template[] {
@@ -64,6 +66,23 @@ export function createLibrary(): TemplateLibrary {
       user = [...user, entry]
       persist()
       return entry
+    },
+    addUserTemplates(imports) {
+      let added = 0
+      const existingIds = new Set(user.map(t => t.id))
+      const toAdd: Template[] = []
+      for (const t of imports) {
+        if (t.source !== 'user') continue
+        if (existingIds.has(t.id)) continue
+        toAdd.push(t)
+        existingIds.add(t.id)
+        added++
+      }
+      if (added > 0) {
+        user = [...user, ...toAdd]
+        persist()
+      }
+      return added
     },
   }
 }
