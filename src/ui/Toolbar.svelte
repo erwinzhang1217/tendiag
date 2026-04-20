@@ -3,14 +3,20 @@
   import type { SelectionState } from '../selection.svelte'
   import type { TemplateLibrary } from '../templates/library.svelte'
   import type { GridPos } from '../types/document'
+  import { tikzToString } from '../export/tikz'
+  import { tikzToStandalone } from '../export/standalone'
+  import { svgToString } from '../export/svg'
+  import { pngFromSvg } from '../export/png'
+  import { downloadText, downloadBlob } from '../export/download'
 
   interface Props {
     docState: DocumentState
     selection: SelectionState
     library: TemplateLibrary
+    svgRef: SVGSVGElement | undefined
   }
 
-  let { docState, selection, library }: Props = $props()
+  let { docState, selection, library, svgRef }: Props = $props()
 
   /** True when nothing is off-grid — the Standardize button should be disabled. */
   let alreadyCanonical = $derived.by(() => {
@@ -87,6 +93,34 @@
   function onDialogKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') closeSaveDialog()
   }
+
+  let exportOpen = $state(false)
+
+  function toggleExportMenu() { exportOpen = !exportOpen }
+
+  function exportTikz() {
+    exportOpen = false
+    downloadText('tendiag.tex', tikzToString(docState.doc), 'text/x-tex')
+  }
+
+  function exportStandalone() {
+    exportOpen = false
+    const body = tikzToString(docState.doc)
+    downloadText('tendiag-standalone.tex', tikzToStandalone(body), 'text/x-tex')
+  }
+
+  function exportSvg() {
+    exportOpen = false
+    if (!svgRef) return
+    downloadText('tendiag.svg', svgToString(svgRef), 'image/svg+xml')
+  }
+
+  async function exportPng() {
+    exportOpen = false
+    if (!svgRef) return
+    const blob = await pngFromSvg(svgRef, { scale: 2 })
+    downloadBlob('tendiag.png', blob)
+  }
 </script>
 
 <header class="toolbar" data-testid="toolbar">
@@ -113,6 +147,22 @@
     data-testid="btn-save-template"
     onclick={openSaveDialog}
   >Save as template…</button>
+  <div class="sep"></div>
+  <div class="export-menu">
+    <button
+      data-testid="btn-export"
+      class="primary"
+      onclick={toggleExportMenu}
+    >Export ▾</button>
+    {#if exportOpen}
+      <div class="export-dropdown" role="menu">
+        <button data-testid="btn-export-tikz" onclick={exportTikz}>TikZ (.tex)</button>
+        <button data-testid="btn-export-standalone" onclick={exportStandalone}>Standalone (.tex)</button>
+        <button data-testid="btn-export-svg" onclick={exportSvg} disabled={!svgRef}>SVG</button>
+        <button data-testid="btn-export-png" onclick={exportPng} disabled={!svgRef}>PNG</button>
+      </div>
+    {/if}
+  </div>
   <div class="sep"></div>
   <button
     data-testid="btn-delete"
@@ -246,4 +296,30 @@
     color: white;
     border-color: #1f5a95;
   }
+  .export-menu { position: relative; }
+  .export-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    z-index: 50;
+  }
+  .export-dropdown button {
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 6px 10px;
+    font-size: 11px;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .export-dropdown button:hover:not(:disabled) { background: #f0f4ff; }
+  .export-dropdown button:disabled { color: #aaa; cursor: not-allowed; }
 </style>

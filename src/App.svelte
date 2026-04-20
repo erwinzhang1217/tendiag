@@ -23,7 +23,7 @@
 </script>
 
 <main>
-  <Toolbar {docState} {selection} {library} />
+  <Toolbar {docState} {selection} {library} svgRef={canvasSvg} />
   <div class="body">
     <Palette />
     <div class="canvas-wrap">
