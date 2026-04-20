@@ -3,14 +3,16 @@
   import { defaultShape, defaultSize } from '../types/document'
   import type { DocumentState } from '../document/state.svelte'
   import type { SelectionState } from '../selection.svelte'
+  import type { TemplateLibrary } from '../templates/library.svelte'
 
   interface Props {
     doc: Document
     docState: DocumentState
     selection: SelectionState
+    library: TemplateLibrary
   }
 
-  let { doc, docState, selection }: Props = $props()
+  let { doc, docState, selection, library }: Props = $props()
 
   let selected = $derived.by((): Node | Bond | null => {
     const s = selection.current
@@ -18,6 +20,11 @@
     if (s.kind === 'node') return doc.nodes.find(n => n.id === s.id) ?? null
     return doc.bonds.find(b => b.id === s.id) ?? null
   })
+
+  let topMatch = $derived(docState.findTopMatch(library))
+  let topMatchTemplate = $derived(
+    topMatch ? library.all.find(t => t.id === topMatch!.templateId) ?? null : null,
+  )
 
   function isNode(x: Node | Bond): x is Node {
     return (x as Node).type !== undefined
@@ -47,6 +54,16 @@
 </script>
 
 <aside class="inspector" data-testid="inspector">
+  {#if topMatch && topMatchTemplate}
+    <div class="match-callout" data-testid="match-callout">
+      <div class="match-name">Detected: <b>{topMatchTemplate.name}</b></div>
+      <button
+        type="button"
+        data-testid="btn-apply-template"
+        onclick={() => docState.applyTopMatch(library, topMatch!)}
+      >Apply canonical style</button>
+    </div>
+  {/if}
   <h2>Inspector</h2>
 
   {#if !selected}
@@ -256,6 +273,23 @@
     border-radius: 3px;
     flex-shrink: 0;
   }
+  .match-callout {
+    background: #f4f9f0;
+    border-left: 3px solid #4a9a3a;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .match-name { margin-bottom: 6px; }
+  .match-callout button {
+    font-size: 11px;
+    padding: 3px 8px;
+    border: 1px solid #4a9a3a;
+    background: white;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .match-callout button:hover { background: #edf5e7; }
   .size-row { display: flex; align-items: center; gap: 6px; }
   .size-row input { width: 60px; }
   .size-row span { color: #888; }

@@ -28,7 +28,7 @@
     <div class="canvas-wrap">
       <Canvas doc={docState.doc} {geometry} {docState} {selection} />
     </div>
-    <Inspector doc={docState.doc} {docState} {selection} />
+    <Inspector doc={docState.doc} {docState} {selection} {library} />
   </div>
 </main>
 
