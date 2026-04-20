@@ -8,6 +8,8 @@
   import { svgToString } from '../export/svg'
   import { pngFromSvg } from '../export/png'
   import { downloadText, downloadBlob } from '../export/download'
+  import { documentToJson, jsonToDocument } from '../persistence/fileio'
+  import { exportUserBundle, importBundle } from '../persistence/bundle'
 
   interface Props {
     docState: DocumentState
@@ -140,11 +142,58 @@
     const blob = await pngFromSvg(svgRef, { scale: 2 })
     downloadBlob(`${exportBase}.png`, blob)
   }
+
+  let fileInput: HTMLInputElement | undefined = $state(undefined)
+  let fileMode = $state<'document' | 'bundle'>('document')
+
+  function saveDocument() {
+    downloadText(`${exportBase}.tend.json`, documentToJson(docState.doc), 'application/json')
+  }
+
+  function openDocument() {
+    fileMode = 'document'
+    fileInput?.click()
+  }
+
+  function exportTemplatesBundle() {
+    exportOpen = false
+    downloadText(`${exportBase}.tend-templates.json`, exportUserBundle(library), 'application/json')
+  }
+
+  function importTemplatesBundle() {
+    exportOpen = false
+    fileMode = 'bundle'
+    fileInput?.click()
+  }
+
+  async function onFileChosen(e: Event) {
+    const input = e.currentTarget as HTMLInputElement
+    const f = input.files?.[0]
+    if (!f) return
+    const text = await f.text()
+    if (fileMode === 'document') {
+      const result = jsonToDocument(text)
+      if (!result.ok) {
+        window.alert(`Could not open document: ${result.error}`)
+      } else if (result.doc) {
+        docState.replaceDocument(result.doc)
+        selection.clear()
+      }
+    } else {
+      const result = importBundle(library, text)
+      if (!result.ok) window.alert(`Could not import bundle: ${result.error}`)
+      else window.alert(`Imported ${result.added ?? 0} templates.`)
+    }
+    input.value = ''
+  }
 </script>
 
 <header class="toolbar" data-testid="toolbar">
   <strong class="brand">tendiag</strong>
   <div class="spacer"></div>
+  <button data-testid="btn-save-doc" onclick={saveDocument}>Save</button>
+  <button data-testid="btn-open-doc" onclick={openDocument}>Open</button>
+  <div class="sep"></div>
   <button
     data-testid="btn-undo"
     disabled={!docState.canUndo}
@@ -179,6 +228,9 @@
         <button data-testid="btn-export-standalone" onclick={exportStandalone}>Standalone (.tex)</button>
         <button data-testid="btn-export-svg" onclick={exportSvg} disabled={!svgRef}>SVG</button>
         <button data-testid="btn-export-png" onclick={exportPng} disabled={!svgRef}>PNG</button>
+        <div class="sep-horizontal"></div>
+        <button data-testid="btn-export-templates" onclick={exportTemplatesBundle}>Export templates</button>
+        <button data-testid="btn-import-templates" onclick={importTemplatesBundle}>Import templates…</button>
       </div>
     {/if}
   </div>
@@ -189,6 +241,15 @@
     onclick={deleteSelected}
   >Delete</button>
 </header>
+
+<input
+  bind:this={fileInput}
+  type="file"
+  accept="application/json,.json"
+  style="display: none"
+  data-testid="file-input"
+  onchange={onFileChosen}
+/>
 
 {#if saveOpen}
   <div
@@ -341,4 +402,5 @@
   }
   .export-dropdown button:hover:not(:disabled) { background: #f0f4ff; }
   .export-dropdown button:disabled { color: #aaa; cursor: not-allowed; }
+  .sep-horizontal { height: 1px; background: #eee; margin: 2px 0; }
 </style>
