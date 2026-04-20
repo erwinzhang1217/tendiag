@@ -9,7 +9,8 @@ test('Export → TikZ downloads a .tex file containing the tikzpicture', async (
   await page.getByTestId('btn-export-tikz').click()
   const download = await downloadPromise
 
-  expect(download.suggestedFilename()).toBe('tendiag.tex')
+  // Fixture matches CTMRG 3×3 → filename is derived from the template name.
+  expect(download.suggestedFilename()).toBe('ctmrg-3x3.tex')
 
   const stream = await download.createReadStream()
   let body = ''

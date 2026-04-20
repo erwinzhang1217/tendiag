@@ -98,28 +98,47 @@
 
   function toggleExportMenu() { exportOpen = !exportOpen }
 
+  /** Filename stem based on the detected template match, or 'tendiag'. */
+  let exportBase = $derived.by(() => {
+    const match = docState.findTopMatch(library)
+    if (!match) return 'tendiag'
+    const template = library.all.find(t => t.id === match.templateId)
+    if (!template) return 'tendiag'
+    return slugify(template.name)
+  })
+
+  function slugify(name: string): string {
+    const s = name
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/×/g, 'x')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    return s || 'tendiag'
+  }
+
   function exportTikz() {
     exportOpen = false
-    downloadText('tendiag.tex', tikzToString(docState.doc), 'text/x-tex')
+    downloadText(`${exportBase}.tex`, tikzToString(docState.doc), 'text/x-tex')
   }
 
   function exportStandalone() {
     exportOpen = false
     const body = tikzToString(docState.doc)
-    downloadText('tendiag-standalone.tex', tikzToStandalone(body), 'text/x-tex')
+    downloadText(`${exportBase}-standalone.tex`, tikzToStandalone(body), 'text/x-tex')
   }
 
   function exportSvg() {
     exportOpen = false
     if (!svgRef) return
-    downloadText('tendiag.svg', svgToString(svgRef), 'image/svg+xml')
+    downloadText(`${exportBase}.svg`, svgToString(svgRef), 'image/svg+xml')
   }
 
   async function exportPng() {
     exportOpen = false
     if (!svgRef) return
     const blob = await pngFromSvg(svgRef, { scale: 2 })
-    downloadBlob('tendiag.png', blob)
+    downloadBlob(`${exportBase}.png`, blob)
   }
 </script>
 
