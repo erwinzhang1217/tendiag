@@ -131,8 +131,20 @@ function bondStyleKey(style?: string): string {
   }
 }
 
+/**
+ * Escape the characters LaTeX treats specially. Uses sentinels so characters
+ * introduced in one pass aren't re-escaped by later passes.
+ */
 function escapeLatex(s: string): string {
+  const BACKSLASH = '\x00'
+  const CARET = '\x01'
+  const TILDE = '\x02'
   return s
-    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/\\/g, BACKSLASH)
+    .replace(/\^/g, CARET)
+    .replace(/~/g, TILDE)
     .replace(/([&%$#_{}])/g, '\\$1')
+    .replace(new RegExp(BACKSLASH, 'g'), '\\textbackslash{}')
+    .replace(new RegExp(CARET, 'g'), '\\^{}')
+    .replace(new RegExp(TILDE, 'g'), '\\textasciitilde{}')
 }

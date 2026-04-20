@@ -115,3 +115,31 @@ describe('tikzToString — bond rendering', () => {
     expect(out).toContain('{χ}')
   })
 })
+
+describe('tikzToString — escape in labels', () => {
+  it('escapes a literal backslash as \\textbackslash{}', () => {
+    const doc = emptyDocument()
+    doc.nodes.push({ id: 'n1', type: 'site', gridPos: { row: 0, col: 0 }, label: 'a\\b' })
+    const out = tikzToString(doc)
+    expect(out).toContain('{a\\textbackslash{}b}')
+    expect(out).not.toContain('\\textbackslash\\{\\}')
+  })
+
+  it('escapes caret and tilde', () => {
+    const doc = emptyDocument()
+    doc.nodes.push({ id: 'n1', type: 'site', gridPos: { row: 0, col: 0 }, label: 'a^2~3' })
+    const out = tikzToString(doc)
+    expect(out).toContain('\\^{}')
+    expect(out).toContain('\\textasciitilde{}')
+  })
+
+  it('escapes the simple set: & % $ # _ { }', () => {
+    const doc = emptyDocument()
+    doc.nodes.push({
+      id: 'n1', type: 'site', gridPos: { row: 0, col: 0 },
+      label: '&%$#_{}',
+    })
+    const out = tikzToString(doc)
+    expect(out).toContain('\\&\\%\\$\\#\\_\\{\\}')
+  })
+})
