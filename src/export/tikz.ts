@@ -45,7 +45,7 @@ export function tikzToString(doc: Document): string {
     const labelStr = bond.label
       ? ` node[midway, above=1pt, font=\\footnotesize] {${escapeLatex(bond.label)}}`
       : ''
-    lines.push(`  \\draw[${styleKey}] ${pathStr}${labelStr}`)
+    lines.push(`  \\draw[${styleKey}] ${pathStr}${labelStr};`)
   }
 
   lines.push('\\end{tikzpicture}')
@@ -73,17 +73,17 @@ function emitShape(shape: Shape, c: FreePos, size: Size, fill: string): string {
   const hh = size.height / 2
   switch (shape) {
     case 'circle':
-      return `\\filldraw[tensor, ${fill}] (${c.x}, ${c.y}) circle (${hw}pt)`
+      return `\\filldraw[tensor, ${fill}] (${c.x}, ${c.y}) circle (${hw}pt);`
     case 'rect':
-      return `\\filldraw[tensor, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh})`
+      return `\\filldraw[tensor, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh});`
     case 'rounded-rect': {
       const r = Math.min(size.width, size.height) / 4
-      return `\\filldraw[tensor, rounded corners=${r}pt, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh})`
+      return `\\filldraw[tensor, rounded corners=${r}pt, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh});`
     }
     default: {
       const pts = trianglePoints(shape, c, hw, hh)
       const joined = pts.map(p => `(${p.x}, ${p.y})`).join(' -- ')
-      return `\\filldraw[tensor, ${fill}] ${joined} -- cycle`
+      return `\\filldraw[tensor, ${fill}] ${joined} -- cycle;`
     }
   }
 }
@@ -119,7 +119,7 @@ function emitLabel(
     case 'outside-right':  anchor = 'west';  pos = { x: c.x + hw + pad, y: c.y }; break
     case 'inside':         anchor = 'center'; pos = c; break
   }
-  return `\\node[tensor-label, anchor=${anchor}] at (${pos.x}, ${pos.y}) {${escapeLatex(text)}}`
+  return `\\node[tensor-label, anchor=${anchor}] at (${pos.x}, ${pos.y}) {${escapeLatex(text)}};`
 }
 
 function bondStyleKey(style?: string): string {
