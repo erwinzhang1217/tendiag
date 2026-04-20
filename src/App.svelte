@@ -13,6 +13,7 @@
   const docState = createDocumentState(structuredClone(ctmrg3x3))
   const selection = createSelection()
   const library = createLibrary()
+  let canvasSvg: SVGSVGElement | undefined = $state(undefined)
 
   let geometry = $derived(layout(docState.doc))
 
@@ -26,7 +27,7 @@
   <div class="body">
     <Palette />
     <div class="canvas-wrap">
-      <Canvas doc={docState.doc} {geometry} {docState} {selection} />
+      <Canvas doc={docState.doc} {geometry} {docState} {selection} bind:svgRef={canvasSvg} />
     </div>
     <Inspector doc={docState.doc} {docState} {selection} {library} />
   </div>

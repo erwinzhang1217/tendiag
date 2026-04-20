@@ -9,9 +9,11 @@
     geometry: Geometry
     docState: DocumentState
     selection: SelectionState
+    /** The parent binds this to reach the rendered SVG for exports. */
+    svgRef?: SVGSVGElement
   }
 
-  let { doc, geometry, docState, selection }: Props = $props()
+  let { doc, geometry, docState, selection, svgRef = $bindable() }: Props = $props()
 
   const LABEL_PAD = 4
 
@@ -55,7 +57,8 @@
     `-40 -40 ${doc.canvas.width + 80} ${doc.canvas.height + 80}`
   )
 
-  let svgEl: SVGSVGElement = undefined!
+  let svgEl: SVGSVGElement = $state(undefined!)
+  $effect(() => { svgRef = svgEl })
 
   /** Convert a pointer client coord to canvas coords (inverse of viewBox scaling). */
   function clientToCanvas(clientX: number, clientY: number): { x: number; y: number } {
