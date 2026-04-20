@@ -103,8 +103,8 @@ describe('triangle rescale', () => {
     doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
     const out = standardize(doc)
     // Target n at (40, 80). Triangle at (0, 0). delta_x = 40. m=1, k=7.
-    // Required width such that port_7 = 40: w * 7/14 = 40 → w = 80.
-    expect(out.nodes[0].size?.width).toBeCloseTo(80)
+    // Required width such that port_7 = 40: w * 7/16 = 40 → w = 640/7 ≈ 91.43.
+    expect(out.nodes[0].size?.width).toBeCloseTo(640 / 7)
   })
 
   it('leaves a triangle untouched when only the apex is connected', () => {
@@ -133,10 +133,9 @@ describe('triangle rescale', () => {
     doc.bonds.push({ id: 'b2', src: 'tri', dst: 'n2' })
     const out = standardize(doc)
     // Triangle at (80, 0). n1 at (0, 80), delta=-80. n2 at (160, 80), delta=+80.
-    // m=2, sorted: [-80, 80]; k=[0, 7]. Port offsets ±newBase/2.
-    // Least squares: f = ±1/2; denom = 1/2; numer = (-1/2)*(-80) + (1/2)*80 = 80.
-    // newBase = 80 / (1/2) = 160.
-    expect(out.nodes[0].size?.width).toBeCloseTo(160)
+    // m=2, sorted: [-80, 80]; k=[0, 7]. f=±7/16, denom=2*(7/16)^2=49/128.
+    // numer = (-7/16)*(-80) + (7/16)*80 = 70. newBase = 70/(49/128) = 1280/7.
+    expect(out.nodes[0].size?.width).toBeCloseTo(1280 / 7)
   })
 
   it('preserves triangle height when rescaling width', () => {
@@ -166,7 +165,7 @@ describe('triangle rescale', () => {
     doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
     const out = standardize(doc)
     // Vertical triangle; base is on right. base axis is y. delta_y = 80. k=7.
-    // newBase = 80 * 14 / 7 = 160.
-    expect(out.nodes[0].size?.height).toBeCloseTo(160)
+    // newBase = 80 * 16 / 7 ≈ 182.86.
+    expect(out.nodes[0].size?.height).toBeCloseTo(80 * 16 / 7)
   })
 })

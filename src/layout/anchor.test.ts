@@ -45,8 +45,8 @@ describe('anchorPoint — triangle 9-port layout', () => {
     // halfBaseLength = 12. delta = 40 (far right) → clamps to k=7.
     const p = anchorPoint('triangle-up', { width: 24, height: 20 },
       { x: 0, y: 0 }, { x: 40, y: 50 })
-    // port_7 offset = 24 * (2*7 - 7) / 14 = 24 * 7 / 14 = 12 (= right corner of base)
-    expect(p).toEqual({ x: 12, y: 10 })
+    // port_7 offset = 24 * (2*7 - 7) / 16 = 24 * 7 / 16 = 10.5 (interior, not corner)
+    expect(p).toEqual({ x: 10.5, y: 10 })
   })
 
   it('uses apex of triangle-down when target is straight below', () => {
@@ -69,14 +69,16 @@ describe('anchorPoint — triangle 9-port layout', () => {
 })
 
 describe('triangle port helpers', () => {
-  it('port 0 and 7 sit at the base endpoints, k=3,4 near center', () => {
-    expect(trianglePortOffset(0, 14)).toBe(-7)
-    expect(trianglePortOffset(7, 14)).toBe(7)
-    expect(trianglePortOffset(3, 14)).toBeCloseTo(-1)
-    expect(trianglePortOffset(4, 14)).toBeCloseTo(1)
+  it('8 base ports sit interior to the base, never at the corners', () => {
+    // baseLength=16 → extreme port (k=7) at +7, never reaching the +8 corner.
+    expect(trianglePortOffset(0, 16)).toBe(-7)
+    expect(trianglePortOffset(7, 16)).toBe(7)
+    expect(trianglePortOffset(3, 16)).toBe(-1)
+    expect(trianglePortOffset(4, 16)).toBe(1)
   })
 
-  it('pickTrianglePortIndex returns 0 at -halfBase and 7 at +halfBase', () => {
+  it('pickTrianglePortIndex clamps at the extremes', () => {
+    // When |delta| exceeds halfBase, k clamps to 0 or 7.
     expect(pickTrianglePortIndex(-10, 10)).toBe(0)
     expect(pickTrianglePortIndex(10, 10)).toBe(7)
   })

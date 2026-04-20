@@ -148,7 +148,7 @@ function rescaleTriangles(doc: Document): void {
     let numer = 0
     let denom = 0
     for (let i = 0; i < m; i++) {
-      const f = (2 * ks[i] - 7) / 14
+      const f = (2 * ks[i] - 7) / 16
       numer += f * sorted[i]
       denom += f * f
     }

@@ -35,19 +35,19 @@ export function anchorPoint(
 }
 
 /**
- * Port-index-to-offset mapping: 8 base ports at k/7 of the way across the base,
- * so port 0 lies at the left/top corner and port 7 at the right/bottom corner.
- * Offset from center = baseLength * (k/7 - 1/2) = baseLength * (2k - 7) / 14.
+ * Port-index-to-offset mapping: 8 base ports at midpoints of 8 equal segments
+ * along the base. Ports are strictly interior — none lie at the base corners.
+ * Offset from center = baseLength * ((k+0.5)/8 - 1/2) = baseLength * (2k - 7) / 16.
  */
 export function trianglePortOffset(k: number, baseLength: number): number {
-  return baseLength * (2 * k - 7) / 14
+  return baseLength * (2 * k - 7) / 16
 }
 
 /** Pick base port index 0..7 for target offset `delta` along the base axis. */
 export function pickTrianglePortIndex(delta: number, halfBaseLength: number): number {
   if (halfBaseLength <= 0) return 3
-  // offset = halfBase * (2k-7)/7  →  k = 3.5 * (delta/halfBase + 1)
-  const approx = 3.5 * (delta / halfBaseLength + 1)
+  // offset = halfBase * (2k-7)/8  →  k = (delta/halfBase * 8 + 7) / 2
+  const approx = (delta / halfBaseLength * 8 + 7) / 2
   return Math.max(0, Math.min(7, Math.round(approx)))
 }
 
