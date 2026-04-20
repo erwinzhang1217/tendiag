@@ -134,26 +134,12 @@ function rescaleTriangles(doc: Document): void {
 
     if (deltas.length === 0) continue
 
-    // Assign port indices 0..7 spread across the sorted-by-delta list,
-    // then solve the least-squares width/height that aligns port_k = delta_k.
-    // Port offset = baseLength * (2k - 7) / 14, so the factor f_k = (2k - 7) / 14.
-    const sorted = [...deltas].sort((a, b) => a - b)
-    const m = sorted.length
-    const ks: number[] = []
-    for (let i = 0; i < m; i++) {
-      if (m === 1) ks.push(sorted[i] >= 0 ? 7 : 0)
-      else ks.push(Math.round(i * 7 / (m - 1)))
-    }
-
-    let numer = 0
-    let denom = 0
-    for (let i = 0; i < m; i++) {
-      const f = (2 * ks[i] - 7) / 16
-      numer += f * sorted[i]
-      denom += f * f
-    }
-    if (denom === 0) continue
-    const newBase = Math.max(MIN_TRIANGLE_DIM, Math.abs(numer / denom))
+    // Base ports are continuous (port position = target projection on the
+    // base axis). So the triangle only needs to be wide (or tall) enough
+    // that every connected target lies inside the base. Set the base length
+    // to 2 × max |delta|.
+    const maxAbs = deltas.reduce((m, d) => Math.max(m, Math.abs(d)), 0)
+    const newBase = Math.max(MIN_TRIANGLE_DIM, 2 * maxAbs)
 
     if (horizontal) {
       node.size = { width: newBase, height: currentSize.height }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorPoint, trianglePortOffset, pickTrianglePortIndex } from './anchor'
+import { anchorPoint } from './anchor'
 
 describe('anchorPoint — circle / rect use 4 cardinal ports', () => {
   it('returns the center when target equals center', () => {
@@ -33,63 +33,39 @@ describe('anchorPoint — circle / rect use 4 cardinal ports', () => {
   })
 })
 
-describe('anchorPoint — triangle 9-port layout', () => {
-  it('uses the apex (N) port when target is straight above triangle-up', () => {
+describe('anchorPoint — triangle apex + continuous base', () => {
+  it('uses the apex when the target is in the apex direction', () => {
     const p = anchorPoint('triangle-up', { width: 24, height: 20 },
       { x: 0, y: 0 }, { x: 0, y: -100 })
     expect(p).toEqual({ x: 0, y: -10 })
   })
 
-  it('uses a base port on triangle-up when target is below', () => {
-    // Target at (40, 50) below & right of center. Base is at y = cy + hh = 10.
-    // halfBaseLength = 12. delta = 40 (far right) → clamps to k=7.
+  it('port x follows the target x when target is within the base extent', () => {
+    // Base half-width = 12. Target x = 8 is within, so port.x = 8 (strict V).
+    const p = anchorPoint('triangle-up', { width: 24, height: 20 },
+      { x: 0, y: 0 }, { x: 8, y: 50 })
+    expect(p).toEqual({ x: 8, y: 10 })
+  })
+
+  it('clamps port x to the base when target x is outside the base', () => {
+    // Target x = 40, but base half-width = 12, so port.x clamps to +12.
     const p = anchorPoint('triangle-up', { width: 24, height: 20 },
       { x: 0, y: 0 }, { x: 40, y: 50 })
-    // port_7 offset = 24 * (2*7 - 7) / 16 = 24 * 7 / 16 = 10.5 (interior, not corner)
-    expect(p).toEqual({ x: 10.5, y: 10 })
+    expect(p).toEqual({ x: 12, y: 10 })
   })
 
-  it('uses apex of triangle-down when target is straight below', () => {
+  it('works symmetrically for triangle-down', () => {
     const p = anchorPoint('triangle-down', { width: 24, height: 20 },
-      { x: 0, y: 0 }, { x: 0, y: 100 })
-    expect(p).toEqual({ x: 0, y: 10 })
+      { x: 0, y: 0 }, { x: 5, y: -100 })
+    // Apex is below; target above → base port at y = -hh = -10, x = 5.
+    expect(p).toEqual({ x: 5, y: -10 })
   })
 
-  it('uses apex of triangle-left when target is straight left', () => {
+  it('triangle-left has continuous port y along its right base', () => {
+    // Apex on the left; base on the right. Target below to the right → base.
     const p = anchorPoint('triangle-left', { width: 20, height: 24 },
-      { x: 0, y: 0 }, { x: -100, y: 0 })
-    expect(p).toEqual({ x: -10, y: 0 })
-  })
-
-  it('uses apex of triangle-right when target is straight right', () => {
-    const p = anchorPoint('triangle-right', { width: 20, height: 24 },
-      { x: 0, y: 0 }, { x: 100, y: 0 })
-    expect(p).toEqual({ x: 10, y: 0 })
-  })
-})
-
-describe('triangle port helpers', () => {
-  it('8 base ports sit interior to the base, never at the corners', () => {
-    // baseLength=16 → extreme port (k=7) at +7, never reaching the +8 corner.
-    expect(trianglePortOffset(0, 16)).toBe(-7)
-    expect(trianglePortOffset(7, 16)).toBe(7)
-    expect(trianglePortOffset(3, 16)).toBe(-1)
-    expect(trianglePortOffset(4, 16)).toBe(1)
-  })
-
-  it('pickTrianglePortIndex clamps at the extremes', () => {
-    // When |delta| exceeds halfBase, k clamps to 0 or 7.
-    expect(pickTrianglePortIndex(-10, 10)).toBe(0)
-    expect(pickTrianglePortIndex(10, 10)).toBe(7)
-  })
-
-  it('pickTrianglePortIndex clamps extreme values', () => {
-    expect(pickTrianglePortIndex(-100, 10)).toBe(0)
-    expect(pickTrianglePortIndex(100, 10)).toBe(7)
-  })
-
-  it('pickTrianglePortIndex returns 3 or 4 near center', () => {
-    expect(pickTrianglePortIndex(0, 12)).toBe(4)
-    expect(pickTrianglePortIndex(-1, 12)).toBe(3)
+      { x: 0, y: 0 }, { x: 50, y: 5 })
+    // port.x = +hw = 10, port.y = target.y (within half-height 12) = 5.
+    expect(p).toEqual({ x: 10, y: 5 })
   })
 })
