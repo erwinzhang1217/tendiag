@@ -33,18 +33,37 @@
     selection.clear()
   }
 
-  function saveAsTemplate() {
-    const name = window.prompt('Name for this template?', 'my template')
-    if (!name) return
+  // Save-as-template modal state.
+  let saveOpen = $state(false)
+  let saveName = $state('my template')
+  let saveError = $state<string | null>(null)
+  let nameInputEl: HTMLInputElement | undefined = $state(undefined)
+
+  function openSaveDialog() {
+    saveError = null
+    saveName = 'my template'
+    saveOpen = true
+    // Focus the input on next microtask so it's rendered first.
+    queueMicrotask(() => nameInputEl?.select())
+  }
+
+  function closeSaveDialog() {
+    saveOpen = false
+  }
+
+  function confirmSave(e: Event) {
+    e.preventDefault()
+    const name = saveName.trim()
+    if (!name) { saveError = 'Enter a name'; return }
     const doc = docState.doc
     if (doc.nodes.length === 0) {
-      window.alert('Nothing to save — the document is empty.')
+      saveError = 'Nothing to save — the document is empty.'
       return
     }
     const canonicalLayout: Record<string, GridPos> = {}
     for (const n of doc.nodes) {
       if (!n.gridPos) {
-        window.alert('Standardize the document first — all nodes must have gridPos.')
+        saveError = 'Standardize the document first — every node needs a grid position.'
         return
       }
       canonicalLayout[n.id] = { row: n.gridPos.row, col: n.gridPos.col }
@@ -58,6 +77,15 @@
         .map(b => ({ src: b.src, dst: b.dst!, style: b.style, label: b.label })),
       canonicalLayout,
     })
+    saveOpen = false
+  }
+
+  function onBackdropClick(e: MouseEvent) {
+    if (e.target === e.currentTarget) closeSaveDialog()
+  }
+
+  function onDialogKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') closeSaveDialog()
   }
 </script>
 
@@ -83,7 +111,7 @@
   >Standardize</button>
   <button
     data-testid="btn-save-template"
-    onclick={saveAsTemplate}
+    onclick={openSaveDialog}
   >Save as template…</button>
   <div class="sep"></div>
   <button
@@ -92,6 +120,39 @@
     onclick={deleteSelected}
   >Delete</button>
 </header>
+
+{#if saveOpen}
+  <div
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="save-dialog-title"
+    tabindex="-1"
+    onclick={onBackdropClick}
+    onkeydown={onDialogKeydown}
+    data-testid="save-dialog"
+  >
+    <form class="modal" onsubmit={confirmSave}>
+      <h3 id="save-dialog-title">Save as template</h3>
+      <label for="tpl-name">Name</label>
+      <input
+        id="tpl-name"
+        data-testid="save-name-input"
+        type="text"
+        bind:this={nameInputEl}
+        bind:value={saveName}
+        autocomplete="off"
+      />
+      {#if saveError}
+        <p class="modal-error" data-testid="save-error">{saveError}</p>
+      {/if}
+      <div class="modal-actions">
+        <button type="button" onclick={closeSaveDialog}>Cancel</button>
+        <button type="submit" class="primary" data-testid="save-confirm">Save</button>
+      </div>
+    </form>
+  </div>
+{/if}
 
 <style>
   .toolbar {
@@ -126,4 +187,63 @@
     border-color: #1f5a95;
   }
   .toolbar button.primary:hover:not(:disabled) { background: #3582cf; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal {
+    background: white;
+    border-radius: 6px;
+    padding: 20px;
+    min-width: 280px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  .modal h3 { margin: 0 0 14px 0; font-size: 14px; }
+  .modal label {
+    display: block;
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+  .modal input {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    box-sizing: border-box;
+  }
+  .modal-error {
+    color: #c0392b;
+    font-size: 11px;
+    margin: 8px 0 0 0;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .modal-actions button {
+    padding: 5px 12px;
+    font-size: 12px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .modal-actions button.primary {
+    background: #2a6fb6;
+    color: white;
+    border-color: #1f5a95;
+  }
 </style>
