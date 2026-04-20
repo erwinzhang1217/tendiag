@@ -95,15 +95,18 @@ describe('open-bond dstPos snapping', () => {
 })
 
 describe('triangle rescale', () => {
-  it('rescales a triangle-up width to span a single base bond', () => {
+  it('rescales + shifts a triangle-up so a single base bond becomes centered', () => {
     const doc = emptyDocument()
     doc.canvas.gridSize = 40
     doc.nodes.push({ id: 'tri', type: 'projector-up', gridPos: { row: 0, col: 0 } })
     doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 2, col: 1 } })
     doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
     const out = standardize(doc)
-    // Target n at (40, 80). Triangle at (0, 0). |delta_x| = 40. width = 80.
-    expect(out.nodes[0].size?.width).toBe(80)
+    // Target n at col=1 → delta = 40. idealShift = 20, snapped to 40.
+    // Triangle shifts to col=1 (directly above n). After shift: delta=0.
+    // Width = 2 * (0 + MARGIN) = 2 * 20 = 40.
+    expect(out.nodes[0].gridPos).toEqual({ row: 0, col: 1 })
+    expect(out.nodes[0].size?.width).toBe(40)
   })
 
   it('leaves a triangle untouched when only the apex is connected', () => {
@@ -131,9 +134,10 @@ describe('triangle rescale', () => {
     doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n1' })
     doc.bonds.push({ id: 'b2', src: 'tri', dst: 'n2' })
     const out = standardize(doc)
-    // Triangle at (80, 0). n1 delta=-80. n2 delta=+80. max|delta|=80.
-    // Continuous ports: width = 2 × 80 = 160.
-    expect(out.nodes[0].size?.width).toBe(160)
+    // Triangle at (80, 0). n1 delta=-80. n2 delta=+80. minD=-80, maxD=80,
+    // idealShift=0 (symmetric already). No shift. Width = 2*(80 + 20) = 200.
+    expect(out.nodes[0].gridPos).toEqual({ row: 0, col: 2 })
+    expect(out.nodes[0].size?.width).toBe(200)
   })
 
   it('preserves triangle height when rescaling width', () => {
@@ -162,8 +166,11 @@ describe('triangle rescale', () => {
     doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 2, col: 2 } })
     doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
     const out = standardize(doc)
-    // Vertical triangle; base is on right. base axis is y. |delta_y|=80.
-    // Continuous ports: height = 160.
-    expect(out.nodes[0].size?.height).toBe(160)
+    // Vertical triangle; base is on right. base axis is y. target below
+    // and right, so base-side. delta_y = 80. min=max=80, idealShift=80 (= 2 cells).
+    // Row shifts by 2 → row=2 (now level with target). New delta = 0.
+    // Height = 2 * (0 + MARGIN=20) = 40.
+    expect(out.nodes[0].gridPos).toEqual({ row: 2, col: 0 })
+    expect(out.nodes[0].size?.height).toBe(40)
   })
 })

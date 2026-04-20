@@ -134,12 +134,26 @@ function rescaleTriangles(doc: Document): void {
 
     if (deltas.length === 0) continue
 
-    // Base ports are continuous (port position = target projection on the
-    // base axis). So the triangle only needs to be wide (or tall) enough
-    // that every connected target lies inside the base. Set the base length
-    // to 2 × max |delta|.
-    const maxAbs = deltas.reduce((m, d) => Math.max(m, Math.abs(d)), 0)
-    const newBase = Math.max(MIN_TRIANGLE_DIM, 2 * maxAbs)
+    // Shift the triangle center to the midpoint of its base bond range so
+    // that the outermost ports end up equidistant from the two base corners.
+    // The shift is snapped to the grid to keep the triangle grid-aligned.
+    const minD = Math.min(...deltas)
+    const maxD = Math.max(...deltas)
+    const idealShift = (minD + maxD) / 2
+    const snappedShift = Math.round(idealShift / g) * g
+
+    if (snappedShift !== 0 && node.gridPos) {
+      const shiftCells = Math.round(snappedShift / g)
+      if (horizontal) node.gridPos = { row: node.gridPos.row, col: node.gridPos.col + shiftCells }
+      else            node.gridPos = { row: node.gridPos.row + shiftCells, col: node.gridPos.col }
+    }
+
+    // Recompute max |delta| relative to the new (post-shift) center and add
+    // a uniform margin on each side so base ports never touch the corners.
+    const newDeltas = deltas.map(d => d - snappedShift)
+    const newMaxAbs = newDeltas.reduce((m, d) => Math.max(m, Math.abs(d)), 0)
+    const MARGIN = g / 2
+    const newBase = Math.max(MIN_TRIANGLE_DIM, 2 * (newMaxAbs + MARGIN))
 
     if (horizontal) {
       node.size = { width: newBase, height: currentSize.height }
