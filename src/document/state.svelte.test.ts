@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { createDocumentState } from './state.svelte'
 import { __resetIdsForTests } from './store'
+import { SHIPPED_TEMPLATES } from '../templates/shipped'
 
 beforeEach(() => { __resetIdsForTests() })
 
@@ -67,5 +68,40 @@ describe('standardize integration', () => {
     expect(s.doc.nodes).toHaveLength(beforeCount)
     s.undo()
     expect(s.canUndo).toBe(false)
+  })
+})
+
+describe('template integration', () => {
+  const testLibrary = { all: SHIPPED_TEMPLATES } as const
+
+  it('findTopMatch returns null when no template matches', () => {
+    const s = createDocumentState()
+    s.addNode({ type: 'site' })
+    expect(s.findTopMatch(testLibrary)).toBeNull()
+  })
+
+  it('findTopMatch finds the CTMRG 3x3 shipped template on the fixture', async () => {
+    const { ctmrg3x3 } = await import('../fixtures/ctmrg-3x3')
+    const s = createDocumentState(structuredClone(ctmrg3x3))
+    const match = s.findTopMatch(testLibrary)
+    expect(match).not.toBeNull()
+    expect(match!.templateId).toBe('ctmrg-3x3')
+    expect(match!.coverage).toBe(9)
+  })
+
+  it('applyTopMatch commits canonical layout as one undo step', async () => {
+    const { ctmrg3x3 } = await import('../fixtures/ctmrg-3x3')
+    const initial = structuredClone(ctmrg3x3)
+    const targetNode = initial.nodes.find(n => n.id === 'c00')!
+    delete targetNode.gridPos
+    targetNode.freePos = { x: 17, y: 23 }
+    const s = createDocumentState(initial)
+    const match = s.findTopMatch(testLibrary)!
+    s.applyTopMatch(testLibrary, match)
+    const c00 = s.doc.nodes.find(n => n.id === 'c00')!
+    expect(c00.gridPos).toEqual({ row: 0, col: 0 })
+    expect(c00.freePos).toBeUndefined()
+    s.undo()
+    expect(s.doc.nodes.find(n => n.id === 'c00')!.freePos).toEqual({ x: 17, y: 23 })
   })
 })

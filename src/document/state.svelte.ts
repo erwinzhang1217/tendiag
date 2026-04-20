@@ -1,6 +1,9 @@
 import type { Document, Node, Bond } from '../types/document'
 import { createStore } from './store'
 import { standardize as standardizeDoc } from '../standardize/standardize'
+import { findMatches } from '../templates/matcher'
+import { applyTemplate as applyTemplateFn } from '../templates/apply'
+import type { Match, Template } from '../types/template'
 
 export interface DocumentState {
   readonly doc: Document
@@ -16,6 +19,10 @@ export interface DocumentState {
   redo(): void
   /** Snap freeform positions to grid. No-op if already canonical. */
   standardize(): void
+  /** Highest-coverage match in the given library, or null. */
+  findTopMatch(library: { all: readonly Template[] }): Match | null
+  /** Commit the template's canonical layout through the store (one undo step). */
+  applyTopMatch(library: { all: readonly Template[] }, match: Match): void
 }
 
 export function createDocumentState(initial?: Document): DocumentState {
@@ -47,6 +54,25 @@ export function createDocumentState(initial?: Document): DocumentState {
       const next = standardizeDoc(current)
       // No-op detection: deep-equal via JSON means no new undo step is created.
       if (JSON.stringify(next) === JSON.stringify(current)) return
+      store.commit(d => {
+        d.nodes = next.nodes
+        d.bonds = next.bonds
+      })
+    },
+    findTopMatch(library) {
+      let best: Match | null = null
+      for (const t of library.all) {
+        const found = findMatches(store.get(), t)
+        for (const m of found) {
+          if (!best || m.coverage > best.coverage) best = m
+        }
+      }
+      return best
+    },
+    applyTopMatch(library, match) {
+      const template = library.all.find(t => t.id === match.templateId)
+      if (!template) return
+      const next = applyTemplateFn(store.get(), template, match)
       store.commit(d => {
         d.nodes = next.nodes
         d.bonds = next.bonds
