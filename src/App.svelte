@@ -3,6 +3,7 @@
   import { layout } from './layout/engine'
   import { createDocumentState } from './document/state.svelte'
   import { createSelection } from './selection.svelte'
+  import { createLibrary } from './templates/library.svelte'
   import { installShortcuts } from './shortcuts.svelte'
   import Canvas from './render/Canvas.svelte'
   import Palette from './ui/Palette.svelte'
@@ -11,6 +12,7 @@
 
   const docState = createDocumentState(structuredClone(ctmrg3x3))
   const selection = createSelection()
+  const library = createLibrary()
 
   let geometry = $derived(layout(docState.doc))
 
@@ -20,7 +22,7 @@
 </script>
 
 <main>
-  <Toolbar {docState} {selection} />
+  <Toolbar {docState} {selection} {library} />
   <div class="body">
     <Palette />
     <div class="canvas-wrap">

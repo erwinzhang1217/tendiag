@@ -1,13 +1,16 @@
 <script lang="ts">
   import type { DocumentState } from '../document/state.svelte'
   import type { SelectionState } from '../selection.svelte'
+  import type { TemplateLibrary } from '../templates/library.svelte'
+  import type { GridPos } from '../types/document'
 
   interface Props {
     docState: DocumentState
     selection: SelectionState
+    library: TemplateLibrary
   }
 
-  let { docState, selection }: Props = $props()
+  let { docState, selection, library }: Props = $props()
 
   /** True when nothing is off-grid — the Standardize button should be disabled. */
   let alreadyCanonical = $derived.by(() => {
@@ -28,6 +31,33 @@
     if (s.kind === 'node') docState.removeNode(s.id)
     else docState.removeBond(s.id)
     selection.clear()
+  }
+
+  function saveAsTemplate() {
+    const name = window.prompt('Name for this template?', 'my template')
+    if (!name) return
+    const doc = docState.doc
+    if (doc.nodes.length === 0) {
+      window.alert('Nothing to save — the document is empty.')
+      return
+    }
+    const canonicalLayout: Record<string, GridPos> = {}
+    for (const n of doc.nodes) {
+      if (!n.gridPos) {
+        window.alert('Standardize the document first — all nodes must have gridPos.')
+        return
+      }
+      canonicalLayout[n.id] = { row: n.gridPos.row, col: n.gridPos.col }
+    }
+    library.saveUser(name, {
+      nodes: doc.nodes.map(n => ({
+        id: n.id, type: n.type, shape: n.shape, size: n.size,
+      })),
+      bonds: doc.bonds
+        .filter(b => b.dst !== undefined)
+        .map(b => ({ src: b.src, dst: b.dst!, style: b.style, label: b.label })),
+      canonicalLayout,
+    })
   }
 </script>
 
@@ -51,6 +81,10 @@
     disabled={alreadyCanonical}
     onclick={() => docState.standardize()}
   >Standardize</button>
+  <button
+    data-testid="btn-save-template"
+    onclick={saveAsTemplate}
+  >Save as template…</button>
   <div class="sep"></div>
   <button
     data-testid="btn-delete"
