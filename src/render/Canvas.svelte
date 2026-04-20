@@ -348,6 +348,13 @@
             x={livePos.x - size.width / 2} y={livePos.y - size.height / 2}
             width={size.width} height={size.height}
             {fill} {stroke} stroke-width={strokeW} />
+        {:else if shape === 'rounded-rect'}
+          <rect
+            x={livePos.x - size.width / 2} y={livePos.y - size.height / 2}
+            width={size.width} height={size.height}
+            rx={Math.min(size.width, size.height) / 4}
+            ry={Math.min(size.width, size.height) / 4}
+            {fill} {stroke} stroke-width={strokeW} />
         {:else}
           <polygon
             points={trianglePoints(shape, livePos.x, livePos.y, size.width, size.height)}

@@ -26,7 +26,7 @@ export function anchorPoint(
   const hw = size.width / 2
   const hh = size.height / 2
 
-  if (shape === 'circle' || shape === 'rect') {
+  if (shape === 'circle' || shape === 'rect' || shape === 'rounded-rect') {
     if (Math.abs(dx) > Math.abs(dy)) {
       return { x: center.x + (dx > 0 ? hw : -hw), y: center.y }
     }

@@ -21,6 +21,7 @@ export type BondStyle = 'thin' | 'thick' | 'dashed' | 'green'
 export type Shape =
   | 'circle'
   | 'rect'
+  | 'rounded-rect'
   | 'triangle-up'
   | 'triangle-down'
   | 'triangle-left'
@@ -65,7 +66,7 @@ export function defaultShape(type: NodeType): Shape {
     case 'projector-down':  return 'triangle-down'
     case 'projector-left':  return 'triangle-left'
     case 'projector-right': return 'triangle-right'
-    case 'matrix-block':    return 'rect'
+    case 'matrix-block':    return 'rounded-rect'
   }
 }
 

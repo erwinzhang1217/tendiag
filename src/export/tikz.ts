@@ -76,6 +76,10 @@ function emitShape(shape: Shape, c: FreePos, size: Size, fill: string): string {
       return `\\filldraw[tensor, ${fill}] (${c.x}, ${c.y}) circle (${hw}pt)`
     case 'rect':
       return `\\filldraw[tensor, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh})`
+    case 'rounded-rect': {
+      const r = Math.min(size.width, size.height) / 4
+      return `\\filldraw[tensor, rounded corners=${r}pt, ${fill}] (${c.x - hw}, ${c.y - hh}) rectangle (${c.x + hw}, ${c.y + hh})`
+    }
     default: {
       const pts = trianglePoints(shape, c, hw, hh)
       const joined = pts.map(p => `(${p.x}, ${p.y})`).join(' -- ')

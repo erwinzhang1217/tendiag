@@ -83,6 +83,7 @@
       >
         <option value="circle">circle</option>
         <option value="rect">rect</option>
+        <option value="rounded-rect">rounded-rect</option>
         <option value="triangle-up">triangle-up</option>
         <option value="triangle-down">triangle-down</option>
         <option value="triangle-left">triangle-left</option>
