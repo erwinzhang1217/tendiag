@@ -57,7 +57,7 @@ export interface Node {
 /** Default shape for a tensor type when `node.shape` is unset. */
 export function defaultShape(type: NodeType): Shape {
   switch (type) {
-    case 'corner':          return 'rect'
+    case 'corner':          return 'circle'
     case 'edge-h':          return 'rect'
     case 'edge-v':          return 'rect'
     case 'site':            return 'circle'
