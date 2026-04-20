@@ -13,10 +13,12 @@ test('Export → TikZ downloads a .tex file containing the tikzpicture', async (
   expect(download.suggestedFilename()).toBe('ctmrg-3x3.tex')
 
   const stream = await download.createReadStream()
+  const decoder = new TextDecoder('utf-8')
   let body = ''
-  for await (const chunk of stream as unknown as AsyncIterable<Buffer>) {
-    body += chunk.toString('utf-8')
+  for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) {
+    body += decoder.decode(chunk, { stream: true })
   }
+  body += decoder.decode()
 
   expect(body).toContain('\\begin{tikzpicture}')
   expect(body).toContain('\\end{tikzpicture}')
