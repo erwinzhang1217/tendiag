@@ -28,14 +28,17 @@ function loadUserTemplates(): Template[] {
   }
 }
 
-let userIdCounter = 0
-
 export function createLibrary(): TemplateLibrary {
-  let user = $state<Template[]>(loadUserTemplates())
-  for (const t of user) {
+  // Seed from saved templates first, then wrap in $state so the counter
+  // doesn't capture the reactive value (avoids a Svelte HMR warning and
+  // keeps each library instance fully isolated).
+  const initial = loadUserTemplates()
+  let userIdCounter = 0
+  for (const t of initial) {
     const m = /^user-(\d+)$/.exec(t.id)
     if (m) userIdCounter = Math.max(userIdCounter, Number(m[1]))
   }
+  let user = $state<Template[]>(initial)
 
   function persist(): void {
     try { localStorage.setItem(USER_KEY, JSON.stringify(user)) } catch { /* quota */ }

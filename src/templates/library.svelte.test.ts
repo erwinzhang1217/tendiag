@@ -45,4 +45,10 @@ describe('createLibrary', () => {
     const lib = createLibrary()
     expect(lib.all).toEqual(SHIPPED_TEMPLATES)
   })
+
+  it('ignores a non-array JSON payload and falls back to shipped-only', () => {
+    localStorage.setItem(USER_KEY, '{"foo": 1}')
+    const lib = createLibrary()
+    expect(lib.all).toEqual(SHIPPED_TEMPLATES)
+  })
 })
