@@ -3,19 +3,16 @@ import type { FreePos, Shape, Size } from '../types/document'
 /**
  * Compute the port on a shape's bounding box facing the given target.
  *
- * Each shape exposes four fixed cardinal ports — N, S, E, W — at the
- * midpoints of its bounding-box sides. The chosen port is the one whose
- * cardinal direction is most aligned with the ray from `center` to `target`:
+ * Port layouts:
+ *   - circle, rect: 4 cardinal ports (N / S / E / W)
+ *   - triangle-*: 9 ports (1 apex + 8 evenly-spaced along the opposite base)
  *
- *   - |dx| > |dy|  →  E (if dx > 0) or W (if dx < 0)
- *   - else         →  S (if dy > 0) or N (if dy < 0)
- *
- * All shapes share the same four ports relative to the bounding box, so
- * circles, rects, and triangles all snap to the same cardinal positions.
- * For triangles this means the apex is always one of the four ports.
+ * The selected port is the one facing the target. For triangles, a bond
+ * in the apex direction uses the apex port; otherwise the base-port index
+ * 0..7 closest to the target's projection along the base axis is chosen.
  */
 export function anchorPoint(
-  _shape: Shape,
+  shape: Shape,
   size: Size,
   center: FreePos,
   target: FreePos,
@@ -27,8 +24,72 @@ export function anchorPoint(
   const hw = size.width / 2
   const hh = size.height / 2
 
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return { x: center.x + (dx > 0 ? hw : -hw), y: center.y }
+  if (shape === 'circle' || shape === 'rect') {
+    if (Math.abs(dx) > Math.abs(dy)) {
+      return { x: center.x + (dx > 0 ? hw : -hw), y: center.y }
+    }
+    return { x: center.x, y: center.y + (dy > 0 ? hh : -hh) }
   }
-  return { x: center.x, y: center.y + (dy > 0 ? hh : -hh) }
+
+  return triangleAnchor(shape, size, center, target)
+}
+
+/**
+ * Port-index-to-offset mapping: 8 base ports at k/7 of the way across the base,
+ * so port 0 lies at the left/top corner and port 7 at the right/bottom corner.
+ * Offset from center = baseLength * (k/7 - 1/2) = baseLength * (2k - 7) / 14.
+ */
+export function trianglePortOffset(k: number, baseLength: number): number {
+  return baseLength * (2 * k - 7) / 14
+}
+
+/** Pick base port index 0..7 for target offset `delta` along the base axis. */
+export function pickTrianglePortIndex(delta: number, halfBaseLength: number): number {
+  if (halfBaseLength <= 0) return 3
+  // offset = halfBase * (2k-7)/7  →  k = 3.5 * (delta/halfBase + 1)
+  const approx = 3.5 * (delta / halfBaseLength + 1)
+  return Math.max(0, Math.min(7, Math.round(approx)))
+}
+
+function triangleAnchor(
+  shape: 'triangle-up' | 'triangle-down' | 'triangle-left' | 'triangle-right',
+  size: Size,
+  center: FreePos,
+  target: FreePos,
+): FreePos {
+  const hw = size.width / 2
+  const hh = size.height / 2
+  const dx = target.x - center.x
+  const dy = target.y - center.y
+
+  switch (shape) {
+    case 'triangle-up': {
+      if (dy < 0 && Math.abs(dy) >= Math.abs(dx)) {
+        return { x: center.x, y: center.y - hh }
+      }
+      const k = pickTrianglePortIndex(dx, hw)
+      return { x: center.x + trianglePortOffset(k, size.width), y: center.y + hh }
+    }
+    case 'triangle-down': {
+      if (dy > 0 && Math.abs(dy) >= Math.abs(dx)) {
+        return { x: center.x, y: center.y + hh }
+      }
+      const k = pickTrianglePortIndex(dx, hw)
+      return { x: center.x + trianglePortOffset(k, size.width), y: center.y - hh }
+    }
+    case 'triangle-left': {
+      if (dx < 0 && Math.abs(dx) >= Math.abs(dy)) {
+        return { x: center.x - hw, y: center.y }
+      }
+      const k = pickTrianglePortIndex(dy, hh)
+      return { x: center.x + hw, y: center.y + trianglePortOffset(k, size.height) }
+    }
+    case 'triangle-right': {
+      if (dx > 0 && Math.abs(dx) >= Math.abs(dy)) {
+        return { x: center.x + hw, y: center.y }
+      }
+      const k = pickTrianglePortIndex(dy, hh)
+      return { x: center.x - hw, y: center.y + trianglePortOffset(k, size.height) }
+    }
+  }
 }

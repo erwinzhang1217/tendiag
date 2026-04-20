@@ -93,3 +93,80 @@ describe('open-bond dstPos snapping', () => {
     expect(out.bonds[0].dstPos).toBeUndefined()
   })
 })
+
+describe('triangle rescale', () => {
+  it('rescales a triangle-up width to align a single base bond', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'tri', type: 'projector-up', gridPos: { row: 0, col: 0 } })
+    doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 2, col: 1 } })
+    doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
+    const out = standardize(doc)
+    // Target n at (40, 80). Triangle at (0, 0). delta_x = 40. m=1, k=7.
+    // Required width such that port_7 = 40: w * 7/14 = 40 → w = 80.
+    expect(out.nodes[0].size?.width).toBeCloseTo(80)
+  })
+
+  it('leaves a triangle untouched when only the apex is connected', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({
+      id: 'tri', type: 'projector-up',
+      shape: 'triangle-up', size: { width: 24, height: 20 },
+      gridPos: { row: 2, col: 0 },
+    })
+    // Target strictly above triangle-up — apex direction.
+    doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 0, col: 0 } })
+    doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
+    const out = standardize(doc)
+    expect(out.nodes[0].size).toEqual({ width: 24, height: 20 })
+  })
+
+  it('rescales a triangle-up to span its two base bonds symmetrically', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({ id: 'tri', type: 'projector-up', gridPos: { row: 0, col: 2 } })
+    // Two targets below, one to the left and one to the right, symmetric.
+    doc.nodes.push({ id: 'n1', type: 'site', gridPos: { row: 2, col: 0 } })
+    doc.nodes.push({ id: 'n2', type: 'site', gridPos: { row: 2, col: 4 } })
+    doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n1' })
+    doc.bonds.push({ id: 'b2', src: 'tri', dst: 'n2' })
+    const out = standardize(doc)
+    // Triangle at (80, 0). n1 at (0, 80), delta=-80. n2 at (160, 80), delta=+80.
+    // m=2, sorted: [-80, 80]; k=[0, 7]. Port offsets ±newBase/2.
+    // Least squares: f = ±1/2; denom = 1/2; numer = (-1/2)*(-80) + (1/2)*80 = 80.
+    // newBase = 80 / (1/2) = 160.
+    expect(out.nodes[0].size?.width).toBeCloseTo(160)
+  })
+
+  it('preserves triangle height when rescaling width', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    doc.nodes.push({
+      id: 'tri', type: 'projector-up',
+      size: { width: 24, height: 28 },
+      gridPos: { row: 0, col: 0 },
+    })
+    doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 2, col: 1 } })
+    doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
+    const out = standardize(doc)
+    expect(out.nodes[0].size?.height).toBe(28)
+  })
+
+  it('rescales a triangle-left height from a single base bond to the right', () => {
+    const doc = emptyDocument()
+    doc.canvas.gridSize = 40
+    // triangle-left has apex on left, base on right.
+    doc.nodes.push({
+      id: 'tri', type: 'projector-left',
+      gridPos: { row: 0, col: 0 },
+    })
+    // Base bond: target is to the right and below (so base-side, below apex axis).
+    doc.nodes.push({ id: 'n', type: 'site', gridPos: { row: 2, col: 2 } })
+    doc.bonds.push({ id: 'b1', src: 'tri', dst: 'n' })
+    const out = standardize(doc)
+    // Vertical triangle; base is on right. base axis is y. delta_y = 80. k=7.
+    // newBase = 80 * 14 / 7 = 160.
+    expect(out.nodes[0].size?.height).toBeCloseTo(160)
+  })
+})
