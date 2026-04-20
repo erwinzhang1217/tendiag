@@ -22,6 +22,28 @@
   function isNode(x: Node | Bond): x is Node {
     return (x as Node).type !== undefined
   }
+
+  /** Preset swatches for the fill picker. White is "no fill / default". */
+  const SWATCHES = [
+    'white',
+    '#000000', '#555555', '#aaaaaa',
+    '#e74c3c', '#f39c12', '#f1c40f',
+    '#2ecc71', '#1abc9c', '#3498db',
+    '#9b59b6', '#e91e63',
+    '#DDEBF7', '#F7E7DD', '#E7F7DD', '#F7DDE7',
+  ] as const
+
+  /**
+   * Accept any string the browser resolves to a valid CSS color. We validate
+   * by assigning to a sacrificial Option element's style and checking whether
+   * it survives. Runs only on user input (cheap).
+   */
+  function isValidCssColor(s: string): boolean {
+    const el = document.createElement('div')
+    el.style.color = ''
+    el.style.color = s
+    return el.style.color !== ''
+  }
 </script>
 
 <aside class="inspector" data-testid="inspector">
@@ -100,7 +122,7 @@
     <div class="field">
       <label for="color">Fill</label>
       <div class="swatches">
-        {#each ['white', '#DDEBF7', '#F7E7DD', '#E7F7DD', '#F7DDE7'] as c (c)}
+        {#each SWATCHES as c (c)}
           <button
             type="button"
             class:swatch-selected={(node.color ?? 'white') === c}
@@ -110,6 +132,29 @@
             onclick={() => docState.updateNode(node.id, { color: c === 'white' ? undefined : c })}
           ></button>
         {/each}
+      </div>
+      <div class="color-hex">
+        <input
+          type="text"
+          placeholder="#rrggbb or name"
+          spellcheck="false"
+          value={node.color ?? ''}
+          oninput={(e) => {
+            const raw = (e.currentTarget as HTMLInputElement).value.trim()
+            if (raw === '') {
+              docState.updateNode(node.id, { color: undefined })
+              return
+            }
+            if (isValidCssColor(raw)) {
+              docState.updateNode(node.id, { color: raw })
+            }
+          }}
+        />
+        <span
+          class="color-preview"
+          style:background={node.color ?? 'white'}
+          aria-hidden="true"
+        ></span>
       </div>
     </div>
     <div class="field">
@@ -175,7 +220,12 @@
   }
   .field span { font-size: 12px; }
   code { font-family: ui-monospace, monospace; font-size: 11px; color: #555; }
-  .swatches { display: flex; gap: 4px; }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
   .swatches button {
     width: 20px; height: 20px;
     border: 1px solid #999;
@@ -186,6 +236,25 @@
   .swatches button.swatch-selected {
     outline: 2px solid #2a6fb6;
     outline-offset: 1px;
+  }
+  .color-hex {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .color-hex input {
+    flex: 1;
+    font-size: 11px;
+    padding: 3px 6px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-family: ui-monospace, monospace;
+  }
+  .color-preview {
+    width: 20px; height: 20px;
+    border: 1px solid #999;
+    border-radius: 3px;
+    flex-shrink: 0;
   }
   .size-row { display: flex; align-items: center; gap: 6px; }
   .size-row input { width: 60px; }
