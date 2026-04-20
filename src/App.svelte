@@ -5,12 +5,15 @@
   import { createSelection } from './selection.svelte'
   import { createLibrary } from './templates/library.svelte'
   import { installShortcuts } from './shortcuts.svelte'
+  import { loadInitial, installAutosave } from './persistence/autosave.svelte'
   import Canvas from './render/Canvas.svelte'
   import Palette from './ui/Palette.svelte'
   import Inspector from './ui/Inspector.svelte'
   import Toolbar from './ui/Toolbar.svelte'
 
-  const docState = createDocumentState(structuredClone(ctmrg3x3))
+  // Load saved work if present; fall back to the CTMRG fixture.
+  const initial = loadInitial() ?? structuredClone(ctmrg3x3)
+  const docState = createDocumentState(initial)
   const selection = createSelection()
   const library = createLibrary()
   let canvasSvg: SVGSVGElement | undefined = $state(undefined)
@@ -18,7 +21,9 @@
   let geometry = $derived(layout(docState.doc))
 
   $effect(() => {
-    return installShortcuts({ docState, selection })
+    const stopShortcuts = installShortcuts({ docState, selection })
+    const stopAutosave = installAutosave(docState)
+    return () => { stopShortcuts(); stopAutosave() }
   })
 </script>
 
