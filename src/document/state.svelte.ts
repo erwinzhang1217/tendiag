@@ -19,6 +19,8 @@ export interface DocumentState {
   redo(): void
   /** Snap freeform positions to grid. No-op if already canonical. */
   standardize(): void
+  /** Replace the full document as one undo step. */
+  replaceDocument(next: Document): void
   /** Highest-coverage match in the given library, or null. */
   findTopMatch(library: { all: readonly Template[] }): Match | null
   /** Commit the template's canonical layout through the store (one undo step). */
@@ -76,6 +78,17 @@ export function createDocumentState(initial?: Document): DocumentState {
       store.commit(d => {
         d.nodes = next.nodes
         d.bonds = next.bonds
+      })
+    },
+    replaceDocument(next) {
+      store.commit(d => {
+        d.version = next.version
+        d.canvas = structuredClone(next.canvas)
+        d.nodes = structuredClone(next.nodes)
+        d.bonds = structuredClone(next.bonds)
+        d.groups = structuredClone(next.groups)
+        d.annotations = structuredClone(next.annotations)
+        d.metadata = next.metadata ? structuredClone(next.metadata) : undefined
       })
     },
   }

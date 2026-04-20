@@ -71,6 +71,20 @@ describe('standardize integration', () => {
   })
 })
 
+describe('replaceDocument', () => {
+  it('replaces the full document in one undo step', () => {
+    const s = createDocumentState()
+    s.addNode({ type: 'site' })
+    // JSON round-trip to unwrap the reactive proxy that $state wraps around s.doc.
+    const replacement = JSON.parse(JSON.stringify(s.doc))
+    replacement.nodes.push({ id: 'extra', type: 'corner', gridPos: { row: 5, col: 5 } })
+    s.replaceDocument(replacement)
+    expect(s.doc.nodes.length).toBe(2)
+    s.undo()
+    expect(s.doc.nodes.length).toBe(1)
+  })
+})
+
 describe('template integration', () => {
   const testLibrary = { all: SHIPPED_TEMPLATES } as const
 
